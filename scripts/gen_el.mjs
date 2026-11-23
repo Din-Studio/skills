@@ -3,14 +3,14 @@
 // 用法: AI_GATEWAY_API_KEY=... node gen_el.mjs plan.json <输出目录> [名称 ...]
 // 首次使用先在本目录 npm install。
 // plan 条目用 styles（数组）和 text，全局 negative 是数组；拼成 "<styles>. <text>. No <negative>."。
-// 每条时长 = end - start + 2.5 秒；已有音频先备份成 <名称>.r<N>.mp3，不覆盖。
+// 每条时长 = (end - start) × 1.2 + 2.5 秒；已有音频先备份成 <名称>.r<N>.mp3，不覆盖。
 import { generateSpeech } from 'ai';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const MODEL = 'elevenlabs/music-v2.5';
 const PRICE_USD_PER_SEC = 0.0025;
-const MARGIN_MS = 2500;
+const MARGIN_MS = 2500, SLACK = 1.2; // 时长从剧本估算，多留 20% + 2.5 秒给下游裁剪
 
 if (!process.env.AI_GATEWAY_API_KEY) throw new Error('AI_GATEWAY_API_KEY 未设置');
 const [planPath, out, ...only] = process.argv.slice(2);
@@ -30,7 +30,7 @@ function backup(path) {
 }
 
 await Promise.all(cues.map(async (c) => {
-  const ms = Math.ceil((c.end - c.start) * 1000 + MARGIN_MS);
+  const ms = Math.ceil((c.end - c.start) * 1000 * SLACK + MARGIN_MS);
   const negative = c.negative ?? plan.negative;
   const prompt = `${c.styles.join(', ')}. ${c.text.replace(/\.\s*$/, '')}. No ${negative.join(', no ')}.`;
   const r = await generateSpeech({

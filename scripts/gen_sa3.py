@@ -2,7 +2,7 @@
 """按 plan.json 并发调用 fal Stable Audio 3 生成每条 BGM。
 
 用法: FAL_KEY=... python3 -I gen_sa3.py plan.json <输出目录> [--only 名称 ...]
-每条时长 = ceil(end - start + 2.5) 秒，提示词末尾拼上 plan.palette。
+每条时长 = ceil((end - start) × 1.2 + 2.5) 秒，提示词末尾拼上 plan.palette。
 已存在的音频不覆盖：先改名为 <名称>.r<N>.mp3 备份，再写新文件。
 每次生成追加一行到 <输出目录>/generation-log.jsonl（提示词、参数、费用、sha256）。
 """
@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 ENDPOINT = "https://fal.run/fal-ai/stable-audio-3/medium/text-to-audio"
 MODEL = "fal-ai/stable-audio-3/medium/text-to-audio"
 PRICE_USD = 0.0376  # 每条，与时长无关
-MARGIN = 2.5  # 生成时长余量，避免模型实际时长略短于区间
+MARGIN, SLACK = 2.5, 1.2  # 时长从剧本估算，多留 20% + 2.5 秒给下游按真实秒数裁剪
 
 
 def post(url, body, key):
@@ -45,7 +45,7 @@ def backup(path):
 
 
 def gen(cue, plan, out, key):
-    duration = math.ceil(cue["end"] - cue["start"] + MARGIN)
+    duration = math.ceil((cue["end"] - cue["start"]) * SLACK + MARGIN)
     prompt = f'{cue["prompt"].strip()} {plan.get("palette", "")}'.strip()
     body = {
         "prompt": prompt,
