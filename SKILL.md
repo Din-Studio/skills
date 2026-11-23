@@ -17,7 +17,7 @@ description: |
 
 产出：
 1. **音乐方向**：世界观底色（palette）、主角动机、每条的戏剧作用、潜台词、垫底还是主导，每一项都写出剧本依据。
-2. **切分表**：每条 BGM 的起止秒、情绪主体、唯一情绪、戏剧作用、潜台词、强度档、判定依据（对应判定表第几条）。
+2. **切分表**：每条 BGM 的起止秒、情绪主体、唯一情绪、戏剧作用、潜台词、响度档 level、是否铺垫、判定依据（对应判定表第几条）。
 3. **plan.json**：切分表 + 每条提示词，格式见「plan.json」。
 4. 每条 BGM 音频，和压好 BGM 的成片。
 
@@ -96,10 +96,20 @@ ffmpeg -i in.mp4 -filter:v "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | gr
 
 不负责衔接镜头：起止秒按情绪变化的大致位置定，精确入点、交叉过渡交给剪辑。
 
-**强度档 `intensity`**：每条标 `low` / `mid` / `high`，决定压制响度，整集要有起伏：
-- `low`：悲恸、回忆、亲密、独白。
-- `mid`：紧张、悬疑、决心。
-- `high`：剧情高潮（反击、变身、对决、复仇爆发、全员推进、追杀顶点）。一集通常 1–2 条。
+### 4.5 排响度档（整集起伏）
+
+每条标 `level`（0–6，**1 档 = 2 LU**，6 = 主峰），压制时 level 6 = -16 LUFS（和对白齐平），每降一档 -2 LU：5=-18、4=-20、3=-22、2=-24、1=-26、0=-28。没鼓、慢慢铺的条目再标 `"bed": true`。
+
+四条硬规则，`check.py` 会逐条查：
+
+| # | 规则 | 为什么 |
+|---|---|---|
+| 1 | **相邻两条至少差 2 档（4 LU）** | 只差一档观众听不出来，等于没换 |
+| 2 | **主峰前一条至少低 4 档（8 LU）** | 爆发前先憋一下，没有低就没有高 |
+| 3 | **一集只炸一次**：60–90 秒只有一个 level 6，更长的每 90 秒最多一个 | 每次都一样响，就没有最响的地方 |
+| 4 | **铺垫（`bed`）加起来不超过有音乐总时长的一半** | 铺垫太多整集都在憋，放不出来 |
+
+排法：先定主峰（剧情最高点那条 = 6），再把它前一条压到 ≤ 2，其余条在 2–5 之间交替，保证相邻差 ≥ 2 档。情绪本来就轻的（悲恸、回忆）放低档，恰好可以当主峰前的「憋」。
 
 ### 5. 写提示词
 
@@ -134,7 +144,12 @@ plan 里的 `palette` 会自动拼到每条末尾，保证整集同一个乐团�
 - **`For …` 一句写潜台词**，不写动作：`For a mother's love as she sacrifices herself to save her son`，而不是 `For a woman stabbed by a sword`。
 - **必须写制作质感**：`close-mic cello`、`dry percussion`、`large dark hall reverb` 等。这一项最能把平庸和具体拉开。
 - **判定表第 4 条（同向升级）** 要写弧线：`starts sparse, builds steadily to full orchestra`。
-- **`high` 档必须高昂，不能平：**
+- **提示词里的力度要和 level 一致**，不然压制拉开了响度，音乐本身还是平的：
+  - level 0–2：`pianissimo`、`sparse`、一两件乐器；作为主峰前的「憋」时写 `held back, quiet, no drums`；
+  - level 3–5：`mezzo-forte`、有节奏层，鼓从第一小节就在（不是铺垫）；
+  - `bed: true` 的条必须写 `no drums`，非铺垫条不写；
+  - 整集只有主峰那条能写 `fortissimo`、`full orchestra`，其他条不能用这些词。
+- **主峰（level 6）必须高昂，不能平：**
   - 写满编制和力度：`full orchestra`、`fortissimo`、`soaring brass melody`、`thundering taiko and timpani`、`crashing cymbals`、`high strings an octave up`；
   - 写清楚爆发点：`hits full intensity within the first 4 bars` 或 `big swell into a full-orchestra climax`；
   - 不写 `restrained`、`never peaks`、`subtle`、`sparse`；本条的 `negative` 也不放 `sudden changes`、`big drop`；
@@ -149,7 +164,7 @@ plan 里的 `palette` 会自动拼到每条末尾，保证整集同一个乐团�
 - `heart-pounding chase with sword clashes` —— 写了音效。音效视频里已经有了。
 - 一条里写「先紧张后悲伤再燃」—— 情绪转折靠换条，不靠一条里转。
 - `not boring, not generic` —— 无效排除。
-- `high` 档写 `restrained dynamics, builds gradually but never peaks` —— 等于叫模型别爆发，成片会显得平。
+- 主峰条写 `restrained dynamics, builds gradually but never peaks` —— 等于叫模型别爆发，成片会显得平。
 - 奇幻牧场题材四条全是同一套暗黑管弦、没有任何民谣乐器 —— 底色没从剧本推导，听不出「家园」被毁。
 
 ### 6. 生成
@@ -167,11 +182,14 @@ FAL_KEY=... python3 -I ~/.agents/skills/drama-bgm/scripts/gen_sa3.py plan.json <
 ### 7. 压制
 
 ```bash
-python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目录> out.mp4 [--lufs -20]
+python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目录> out.mp4 [--peak -16]
+python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 ```
 硬压：每条放在自己的 `[start, end)`，只做响度和淡入 0.5 秒、淡出 1 秒，与原音轨混合（`normalize=0`，原声不变）。不对齐镜头、不做交叉过渡。视频流直接复制。
 
-响度按 `intensity` 分档：`low` = 基准 -4、`mid` = 基准、`high` = 基准 +4。基准默认 -20 LUFS，即 -24 / -20 / -16。短剧对白一般在 -16 LUFS 左右，`high` 档和对白齐平，`low` 档在对白下方 8 LU。整体太响或太小只调 `--lufs`，不改档差。
+响度按 `level` 定，见 4.5。整体太响或太小只调 `--peak`，不改档差。`mix.py` 同时输出纯 BGM 轨 `out.mp4.bgm.wav`，`check.py` 用它实测每条响度（避开淡入淡出），相邻实测差不到 3 LU、或主峰前实测低不到 7 LU 都算不通过。
+
+**自查三问**（把 `.bgm.wav` 单独拿出来听）：音乐轨是不是一条平线？主峰前有没有明显的「低」？铺垫加起来有没有超过一半？
 
 ### 8. 按反馈修改
 
@@ -180,19 +198,20 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目
 | 反馈 | 改哪个维度 | 怎么改 |
 |---|---|---|
 | 不够悲 | 主奏、速度、旋律方向 | 换独奏乐器（大提琴、钢琴），慢 5–10 BPM，写 `descending melodic lines`，去掉鼓；不要再加悲伤形容词 |
-| 不够燃 / 高潮平 | 律动、编制、强度档 | 先加 5–10 BPM 或加节奏层，再加满编制；`intensity` 改为 `high` |
+| 不够燃 / 高潮平 | 律动、编制、强度档 | 先加 5–10 BPM 或加节奏层，再加满编制；确认它是 level 6，前一条压到 ≤ 2 |
 | 太满 / 抢台词 | 编配密度 | 去掉一层，主奏改长音或低音区，按「垫底」重写 |
 | 太俗 / 像预告片 | 措辞 | 删 `epic`、`cinematic` 这类词，换成具体乐器和质感 |
 | 和剧不搭 | palette | 回到步骤 1 ① 重新推导底色 |
 | 听着像好几首歌 | 统一性 | 检查 palette 和主角动机是否每条都带上 |
-| 音量小 / 没起伏 | 压制 | 调 `--lufs` 或 `intensity`，不用重新生成 |
+| 音量小 / 没起伏 | 压制 | 调 `--peak` 或 `level`，不用重新生成；跑 `check.py` |
 
 ### 9. 自检
 
 - [ ] 音乐方向五项都写了剧本依据
 - [ ] 切分表每一行都能对上判定表条目
 - [ ] 每条 10–45 秒、只有一个情绪词
-- [ ] 每条都标了 `intensity`，整集有起伏；`high` 条的提示词有满编制和爆发点，没有压抑类措辞
+- [ ] `check.py` 通过：相邻差 ≥ 2 档、主峰前 ≥ 4 档、只有一个主峰、铺垫 ≤ 一半
+- [ ] 提示词力度和 level 一致；只有主峰条有满编制和爆发点
 - [ ] 每条只有一件主奏，八个维度都写到了，没有裸用 `epic` / `dark` / `cinematic`
 - [ ] 对每条音频文件跑 `volumedetect` 确认有声音，再交给人听（AI 音频分析不可靠，以人耳为准）
 
@@ -203,13 +222,13 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目
   "palette": "Acoustic orchestral instruments with folk colour: tin whistle, celtic harp, frame drum, close-mic low strings, warm concert hall reverb, fantasy film underscore.",
   "negative": "vocals, wordless vocals, choir, synthesizer, electronic drums, sudden changes",
   "cues": [
-    {"name": "M01_恐惧压迫", "start": 0, "end": 40, "intensity": "mid", "basis": "4 同向升级", "prompt": "TrackType: Music. ..."},
-    {"name": "M02_悲恸", "start": 40, "end": 61, "intensity": "low", "basis": "3 梅拉撞刀，情绪反转", "prompt": "..."},
-    {"name": "M03_追杀", "start": 61, "end": 81, "intensity": "high", "basis": "3 下令追杀", "negative": "vocals, choir, synthesizer", "prompt": "..."}
+    {"name": "M01_恐惧压迫", "start": 0, "end": 40, "level": 4, "basis": "4 同向升级", "prompt": "TrackType: Music. ..."},
+    {"name": "M02_悲恸", "start": 40, "end": 61, "level": 1, "bed": true, "basis": "3 梅拉撞刀，情绪反转", "prompt": "..."},
+    {"name": "M03_追杀", "start": 61, "end": 81, "level": 6, "basis": "3 下令追杀", "negative": "vocals, choir, synthesizer", "prompt": "..."}
   ]
 }
 ```
-`end` 等于下一条的 `start`，最后一条的 `end` 等于视频时长。条目里的 `negative` 会覆盖全局 `negative`，`high` 条用它去掉 `sudden changes`。
+`end` 等于下一条的 `start`，最后一条的 `end` 等于视频时长。条目里的 `negative` 会覆盖全局 `negative`，主峰条用它去掉 `sudden changes`。
 
 ## 常见错误
 
@@ -217,7 +236,7 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目
 |---|---|---|
 | 成片后半段「没有 BGM」 | 拼接或截断时出错，不是模型问题 | 先单独听生成的原始音频，再查压制 |
 | BGM 听不到 | 基准响度比对白低太多 | 先测原片响度，BGM 基准在对白下方约 4 LU |
-| 整集一样响，没起伏 | 没分 `intensity` 档 | 按步骤 4 分档 |
+| 整集一样响，没起伏 | 相邻只差一档，或提示词力度和 level 不一致 | 按 4.5 重排，跑 `check.py` |
 | 想按场景切 | 把场景变化当成换曲依据 | 回到判定表，只看情绪 |
 | 反派高光配了燃曲 | 情绪主体选错 | 跟有反应镜头的主角 |
 | 音乐和剧本世界不搭 | palette 没从剧本推导 | 回到步骤 1 ① |
@@ -227,12 +246,19 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目
 
 ## 换用 ElevenLabs Music v2.5（Vercel）
 
-写法参照 ElevenLabs 官方 music skill 和 best practices：
-- 每条在 plan 里写 `styles`（6–10 个标签，覆盖曲风、情绪、BPM、调式、主奏乐器、制作质感，以及 palette 的关键乐器）和 `text`（按时间顺序描述编配，用 `start with just … then bring in …` 标出留白，主角动机写在这里）。
-- 提示词拼成：`<styles 逗号连接>. <text>. No <negative 逐项>.`，并带 `forceInstrumental: true`、`musicLengthMs`。
-- 不能写艺术家或乐队名，会被拒。
-- 官方的 composition plan（按段 positive/negative styles）比纯文本更准，但 **Vercel 网关不透传**（2026-11 实测报 invalid elevenlabs provider options）；要用就得直连 ElevenLabs API。
-- 按秒计费 $0.0025/秒，同样按 `end - start + 2.5` 秒生成，压制仍用 `mix.py`，`intensity` 同样生效。
+写法参照 ElevenLabs 官方 [music skill](https://github.com/elevenlabs/skills/blob/main/music/SKILL.md)、[best practices](https://elevenlabs.io/docs/overview/capabilities/music/best-practices)，以及专门整理它提示词的 [ai-prompting-guides/elevenlabs-audio](https://github.com/CalamitousFelicitousness/ai-prompting-guides/blob/main/docs/elevenlabs-audio.md)：
+
+- **五个问题必须答完**：曲风、情绪、乐器、速度、制作年代/处理。没答的项模型按「最平均」填。
+- **乐器要带性格，不只写名字**：`breathy tin whistle`、`close-mic cello with audible bow`，而不是 `whistle, cello`。
+- **编配按时间顺序讲**：`start with just … then bring in …`。`just` 是关键字，不写它模型会把留白填满。
+- **排除项在 ElevenLabs 是主要手段**，可以放心写 `No …`，和 Stable Audio 那边「排除项少写」不同。
+- **默认带人声**：必须 `forceInstrumental: true`，提示词里也写 instrumental。
+- **不要重复**：styles 和 text 不写同一件事。styles 管整体（曲风、情绪、BPM、调式、主奏乐器、录音质感），text 只讲时间顺序和留白。重复描述会挤掉信息、稀释重点。
+- **提示词不是越长越好**：官方说短而有画面感的提示词更有创造力，长提示词换的是控制力。BGM 要可控，用中等长度。
+- 每条在 plan 里写 `styles`（6–10 个标签）和 `text`；拼成 `<styles>. <text>. No <negative>.`，带 `musicLengthMs`。
+- 不能写艺术家、乐队、影视原声名，会返回 `bad_prompt`。
+- composition plan（分段正反向 styles、seed 复现）更准，但 **Vercel 不透传**（2026-11 实测 invalid elevenlabs provider options），要用得直连 ElevenLabs API。
+- 按秒计费 $0.0025/秒，同样按 `end - start + 2.5` 秒生成，压制和 `check.py` 都通用。
 
 ## 模型选择（2026-11 实测）
 
@@ -244,6 +270,8 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目
 
 ## 参考来源
 
+- ElevenLabs 专用：[ai-prompting-guides/elevenlabs-audio](https://github.com/CalamitousFelicitousness/ai-prompting-guides/blob/main/docs/elevenlabs-audio.md)、[fcsouza/elevenlabs-sound-music](https://github.com/fcsouza/agent-skills/blob/main/skills/elevenlabs-sound-music/SKILL.md)
+- 响度规则：剪辑组的四条动态规则（相邻差两档、主峰前憋、一集一个主峰、铺垫不过半）
 - 提示词：[musegen/music-prompt-skill](https://github.com/musegen/music-prompt-skill)、[Stable Audio 3 提示词指南](https://stability.ai/guides/stable-audio-3-prompt-guide)、[ElevenLabs music skill](https://github.com/elevenlabs/skills/blob/main/music/SKILL.md)
 - 从剧本推导配乐（戏剧作用、潜台词、动机、乐器情绪表）：[calesthio/music-supervision-scoring](https://github.com/calesthio/generative-media-skills/blob/main/skills/production/audio-craft/music-supervision-scoring/SKILL.md)、[Film and Media Scoring Composer](https://www.thepromptindex.com/skill/1428-film-scoring)、[thenpceo/cinematic-score-and-sfx-skill](https://github.com/thenpceo/cinematic-score-and-sfx-skill)
 - 切分规则：剪辑组《BGM 规则》。
