@@ -18,7 +18,7 @@ description: |
 
 ## 1. 全集设定
 
-有本剧前几集的 plan.json 时，原样沿用其中的 `palette` 和 `motifs`。
+有本剧前几集的 plan.json 时，`palette` 和已有的 `motifs` 原样沿用，不改。
 
 **底色 `palette`**：由时代、地域、题材定整集的乐器组合和录音空间，每条共用。
 
@@ -34,7 +34,7 @@ description: |
 
 **动机 `motifs`**：
 - 主角一个 4–8 音的简单动机，写明承载乐器和旋律走向，如 `simple five-note rising motif on tin whistle`。
-- 反复出场的关键人物或关系可再加一个，一集最多用两个。
+- 反复出场的关键人物或关系可以各有一个动机。只给本集当过情绪主体的人物或关系定；新角色在后面某集成为情绪主体时，再在 `motifs` 里新增。一集内用到的动机不超过两个。
 - 每条都要出现动机，用这条情绪主体对应的那个；只按情绪变处理：悲伤放慢、转小调、交给大提琴；燃时交给铜管、放大。
 
 ## 2. 估时长
@@ -43,7 +43,7 @@ description: |
 
 | 剧本内容 | 时长 |
 |---|---|
-| 一行 ▲ 动作描写 | 2.5 秒；一行有 3–4 个连续动作时 3 秒，5 个以上 4 秒 |
+| 一行 ▲ 描写 | 2.5 秒 |
 | 一句中文台词 | 字数 ÷ 4 秒，至少 1.5 秒 |
 | 一句英文台词 | 词数 ÷ 2.5 秒，至少 1.5 秒 |
 | 旁白、OS | 按台词计 |
@@ -59,6 +59,7 @@ description: |
 
 | # | 情况 | 处理 |
 |---|---|---|
+| 0 | 全集第一条 | 开场 |
 | 1 | 换场 + 情绪变了 | 换 |
 | 2 | 换场 + 情绪没变 | 不换，跨场延续 |
 | 3 | 没换场 + 情绪反转 | 换 |
@@ -66,14 +67,15 @@ description: |
 | 5 | 时间跳跃（闪回、想象） | 换 |
 
 - 每条 10–45 秒，只有一种情绪；情绪转折靠换条。
-- 不足 10 秒的段（集尾钩子、短闪回等）并进前一条，不单独起一条。
+- 不足 10 秒的段（短闪回、一闪而过的情绪）并进前一条，不单独起一条。
+- 集尾钩子（新威胁出现、来电、反转）和前一条情绪不同时，单独起一条，不受 10 秒下限约束；它是集尾那条，写悬念结尾。
 - 同一种情绪超过 45 秒：按判定表第 4 条拆成两条，后一条写成同一情绪的升级，换近关系调，两条按第 5 节差至少 2 档。
 - 边界只落在剧本的某一句上，每条的起点记剧本原句（`from`）。
-- **留白**：全集最关键的一刻（真相揭穿、角色死去、关键誓言）音乐停，一集最多一处。时长按第 2 节估出的那几句的时长，限制在 2–5 秒。写法：前一条 `end` 早于后一条 `start`，后一条的 `gap` 写那一刻的剧本原句。
+- **留白**：全集最关键的一刻（真相揭穿、角色死去、关键誓言）音乐停 3 秒，一集最多一处。写法：后一条的 `gap` 写那一刻的剧本原句；前一条 `end` = 这句的估算开始秒，后一条 `start` = 前一条 `end` + 3。
 
 ## 4. 每条的音乐设定
 
-**戏剧作用**：从「紧张、揭示、推进、亲密、悲恸、回忆、释放、决心」里选一个，写进 `basis`。这条的情绪词、BPM 区间都按它定。
+**戏剧作用**：从「紧张、揭示、推进、亲密、悲恸、回忆、释放、决心」里选一个，写进 `basis`。这条的情绪词、BPM 区间都按它定。按情绪主体此刻的处境和潜台词判断，不按事件类型套：同样是追逐，主角被动逃命、孤立无援时是紧张或推进；主角主动出击、反击得手时是释放。
 
 **潜台词**：配观众该感受到的，不配表面动作。
 - 母亲撞刀保护儿子 → 母爱与牺牲：温柔、像摇篮曲的悲恸，不是恐怖。
@@ -103,7 +105,7 @@ description: |
 | 悲恸、亲密、回忆 | 60–80 |
 | 紧张、揭示 | 70–100 |
 | 决心、推进 | 85–120 |
-| 释放（含追逐、打斗） | 120–150 |
+| 释放 | 120–150 |
 
 ## 5. 响度档
 
@@ -122,7 +124,7 @@ description: |
 ```
 TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <唯一主奏乐器 + 演奏法 + 音区 + 动机>, <伴奏 + 节奏层与律动>. <力度>. <制作质感>. <弧线 / 结尾形态>. For <一句潜台词>.
 ```
-`palette` 会拼到每条末尾，提示词里不重复写其中的乐器和录音空间。
+`palette` 会拼到每条末尾。主奏和伴奏点名的乐器照写，不复述整串乐器清单；制作质感不写和 `palette` 录音空间相反的处理（`palette` 是大厅混响时不写 `dry room`）。
 
 每条必须写到八项：
 
@@ -132,7 +134,7 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 4. 演奏法：`legato`、`spiccato`、`tremolo`、`muted`、`breathy`、`plucked`
 5. 律动：`steady half-time pulse`、`driving eighth-note ostinato`
 6. 编配关系：`low strings answer the gaps in the melody`
-7. 制作质感，只写主奏的距离和处理，空间沿用 `palette`：`close-mic`、`dry`、`with audible bow`
+7. 制作质感，只写主奏的距离和处理，空间沿用 `palette`：`close-mic`、`with audible bow`、`breathy`
 8. 排除项，放 `negative`：`choir, synthesizer, competing lead`。全局 `negative` 够用时条目不写；条目写了就整体覆盖全局，必须带上 `vocals`。
 
 情绪：
@@ -151,7 +153,10 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
   - 悲恸、亲密：`full string section in unison`、`high strings an octave up`、`slow timpani rolls`、`a cymbal swell at the climax`，不用 taiko 和铜管主旋律。
 
 调、弧线、结尾：
-- 相邻两条换调：情绪反差大用远关系调，反差小用近关系调。
+- 相邻两条换调，按两条情绪的关系判断：
+  - 同一情绪升级、或情绪相近（紧张 → 推进、悲恸 → 回忆）：近关系调，即关系大小调或上下五度（A minor ↔ C major / D minor / E minor）。
+  - 情绪方向反转（悲 ↔ 燃、恐惧 ↔ 决心、压迫 ↔ 释放）或时间跳跃：远关系调，即三度关系或同主音大小调互换（A minor ↔ C# minor / F minor / A major）。
+  - 拿不准时按观众听感判断：想让人觉得「接着发展」用近关系，想让人觉得「变天了」用远关系。
 - 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full orchestra`。
 - 结尾形态只写在两条上：留白前那条写收束 `ends on a resolved final chord with a natural decay`；集尾那条有钩子时写悬念 `ends unresolved on a suspended chord, left hanging`，没钩子时写收束。
 
@@ -188,11 +193,11 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 
 不满足就改 plan，再核对一遍：
 
-- 每条 `end` − `start` 在 10–45 秒内、一个情绪词，`basis` 对得上判定表条目，有 `from`。
-- 四条响度规则全部满足，`bed` 条 level ≤ 2；留白最多一处、2–5 秒，两侧按相邻算。
+- 每条 `end` − `start` 在 10–45 秒内（集尾钩子可短于 10 秒）、一个情绪词，`basis` 对得上判定表条目，有 `from`。
+- 四条响度规则全部满足，`bed` 条 level ≤ 2；留白最多一处、3 秒，两侧按相邻算。
 - 力度和 `level` 一致，只有主峰条满编制、有爆发点，编制服从情绪；`no drums` 只出现在 `bed` 条和主峰前那条。
 - 每条一件主奏、八项写全、带动机，没有裸用 `epic` / `dark` / `cinematic`。
-- BPM 在戏剧作用对应的区间内；`palette`、`motifs` 与本剧前几集一致。
+- BPM 在戏剧作用对应的区间内；相邻两条换了调，远近和情绪关系对得上；`palette` 和已有 `motifs` 与本剧前几集一致。
 
 ## plan.json
 
@@ -202,7 +207,7 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
   "motifs": {"尼诺": "simple five-note rising motif on tin whistle", "母子": "gentle three-note lullaby figure on celtic harp"},
   "negative": "vocals, wordless vocals, choir, synthesizer, electronic drums, sudden changes",
   "cues": [
-    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "start": 0, "end": 40, "level": 2, "bed": true, "basis": "4 紧张；同向升级", "prompt": "TrackType: Music. ..."},
+    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "start": 0, "end": 40, "level": 2, "bed": true, "basis": "0 紧张；开场", "prompt": "TrackType: Music. ..."},
     {"name": "M02_悲恸", "from": "▲梅拉倒地前，眼睛一直盯着地窖", "gap": "梅拉突然撞向小队长的刀尖", "start": 43, "end": 61, "level": 6, "basis": "3 悲恸；梅拉撞刀，情绪反转", "negative": "vocals, choir, synthesizer", "prompt": "..."}
   ]
 }
