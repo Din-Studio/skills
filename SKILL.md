@@ -149,6 +149,7 @@ plan 里的 `palette` 会自动拼到每条末尾，保证整集同一个乐团�
   - level 3–5：`mezzo-forte`、有节奏层，鼓从第一小节就在（不是铺垫）；
   - `bed: true` 的条必须写 `no drums`，非铺垫条不写；
   - 整集只有主峰那条能写 `fortissimo`、`full orchestra`，其他条不能用这些词。
+  - 实测（2026-11，牧场 v7 原始音频）：**ElevenLabs 会照力度词出不同响度**（憋的那条 -23.6、主峰 -14.1 LUFS，差约 9.5 LU）；**Stable Audio 3 不会**，它把每条输出都做到差不多响（憋的那条 -15.5，比恐惧那条还响）。所以 SA3 的响度起伏只能靠 `mix.py` 拉开，提示词里的力度词对它只影响编制疏密和听感，仍要写。
 - **主峰（level 6）必须高昂，不能平：**
   - 写满编制和力度：`full orchestra`、`fortissimo`、`soaring brass melody`、`thundering taiko and timpani`、`crashing cymbals`、`high strings an octave up`；
   - 写清楚爆发点：`hits full intensity within the first 4 bars` 或 `big swell into a full-orchestra climax`；
