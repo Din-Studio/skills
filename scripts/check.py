@@ -7,6 +7,7 @@
   2. 主峰前一条至少低 4 档（8 LU）
   3. 一集只有一个主峰（每 90 秒最多一个，至少一个）
   4. 铺垫条（bed: true，没鼓慢铺）总时长不超过有音乐总时长的一半
+另查留白：条目不能重叠；前一条 end 早于后一条 start 的空档最多一处，长 2–5 秒。
 有违规时退出码 1。
 """
 import json
@@ -18,6 +19,7 @@ import sys
 
 STEP_LU, TOP = 2.0, 6
 ADJ_MIN, PRE_PEAK_MIN = 2, 4
+GAP_MIN, GAP_MAX, GAP_EPS = 2.0, 5.0, 0.05
 
 
 def measure(wav, start, end):
@@ -37,8 +39,20 @@ def main():
     for a, b in zip(cues, cues[1:]):
         if abs(a["level"] - b["level"]) < ADJ_MIN:
             errs.append(f'规则1 {a["name"]}→{b["name"]} 只差 {abs(a["level"] - b["level"])} 档')
+    gaps = []
+    for a, b in zip(cues, cues[1:]):
+        g = b["start"] - a["end"]
+        if g < -GAP_EPS:
+            errs.append(f'{a["name"]} 与 {b["name"]} 重叠 {-g:.2f}s')
+        elif g > GAP_EPS:
+            gaps.append(g)
+            if not GAP_MIN <= g <= GAP_MAX:
+                errs.append(f'留白 {a["name"]}→{b["name"]} 长 {g:.1f}s，应为 {GAP_MIN:.0f}–{GAP_MAX:.0f} 秒')
+    if len(gaps) > 1:
+        errs.append(f"留白 {len(gaps)} 处，一集最多一处")
     peaks = [i for i, x in enumerate(lv) if x == TOP]
     total = cues[-1]["end"] - cues[0]["start"]
+    music = sum(c["end"] - c["start"] for c in cues)
     allowed = max(1, math.floor(total / 90))
     if not 1 <= len(peaks) <= allowed:
         errs.append(f"规则3 主峰(level {TOP}) {len(peaks)} 个，{total:.0f} 秒允许 1–{allowed} 个")
@@ -48,10 +62,10 @@ def main():
         elif TOP - lv[i - 1] < PRE_PEAK_MIN:
             errs.append(f'规则2 {cues[i - 1]["name"]} 只比主峰低 {TOP - lv[i - 1]} 档')
     bed = sum(c["end"] - c["start"] for c in cues if c.get("bed"))
-    if bed > total / 2:
-        errs.append(f"规则4 铺垫 {bed:.1f}s 超过总时长 {total:.1f}s 的一半")
+    if bed > music / 2:
+        errs.append(f"规则4 铺垫 {bed:.1f}s 超过有音乐时长 {music:.1f}s 的一半")
 
-    print(f"铺垫占比 {bed / total:.0%}，主峰 {[cues[i]['name'] for i in peaks]}")
+    print(f"铺垫占比 {bed / music:.0%}，留白 {[round(g, 1) for g in gaps]}，主峰 {[cues[i]['name'] for i in peaks]}")
     if len(sys.argv) == 3:
         meas = [measure(sys.argv[2], c["start"], c["end"]) for c in cues]
         for c, m in zip(cues, meas):

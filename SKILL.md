@@ -39,7 +39,9 @@ description: |
 | 悬疑 / 犯罪 | 低音弦乐、低沉钢琴、稀疏打击，偏干 |
 | 科幻 / 机甲 | 管弦 + 合成器混合，宽声场 |
 
-**② 主角动机。** 给主角定一个 4–8 音的简单主题，写清承载乐器和旋律走向（如 `a simple five-note rising motif on tin whistle`）。之后每条都让同一件乐器或同一个动机出现，只按情绪变换处理：悲伤时放慢、换小调、交给大提琴；燃时交给铜管、放大。这样整集听起来是一部片子，不是四首歌。
+**② 主题和动机（整部剧共用）。** 给主角定一个 4–8 音的简单主题，写清承载乐器和旋律走向（如 `a simple five-note rising motif on tin whistle`）。之后每条都让同一件乐器或同一个动机出现，只按情绪变换处理：悲伤时放慢、换小调、交给大提琴；燃时交给铜管、放大。这样整集听起来是一部片子，不是四首歌。
+- 反复出场的关键人物或关系（母子、宿敌、搭档）可以各有一个动机，写进 plan 的 `motifs`，该人物或关系是这条的情绪主体时，用它代替主角动机。一集最多用两个动机，多了观众记不住。
+- 主题和动机是整部剧的，不是一集的：第一集定下后，后面每集的 plan 原样复制 `palette` 和 `motifs`，不重新编。
 
 **③ 每条的戏剧作用。** 从「紧张、揭示、推进、亲密、悲恸、回忆、释放、决心」里选一个，作为这条的功能。
 
@@ -70,9 +72,20 @@ description: |
 # 每秒一帧的联络表，每行 10 秒，按位置读时间（本机 ffmpeg 没有 drawtext）
 ffmpeg -i in.mp4 -vf "fps=1,scale=240:-1,tile=10x5" sheet_%d.jpg
 # 镜头切点
-ffmpeg -i in.mp4 -filter:v "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | grep -o 'pts_time:[0-9.]*'
+ffmpeg -i in.mp4 -filter:v "select='gt(scene,0.15)',showinfo" -f null - 2>&1 | grep -o 'pts_time:[0-9.]*'
 ```
 对照剧本找到情绪拐点在第几秒，秒级精度即可。
+
+**BPM：情绪定区间，剪辑节奏定区间内取高取低。** 用上面的切点（AI 视频镜内切换柔，阈值用 0.15）算每条区间内的平均镜头长度：
+
+| 情绪 | BPM 区间 |
+|---|---|
+| 悲恸、亲密、回忆 | 60–80 |
+| 紧张、恐惧、揭示 | 70–100 |
+| 决心、推进 | 85–115 |
+| 追逐、打斗、释放 | 120–150 |
+
+平均镜头 < 2 秒取区间上三分之一，> 4 秒取下三分之一，其间取中段。不能反过来让剪辑决定区间：AI 短剧几乎全程快切，按镜头长度定区间会让悲恸也变成 120 BPM（牧场实测平均镜头 1.1–2.8 秒）。这是经验值，不是卡点：不要求每个切点落在拍子上。
 
 ### 3. 定情绪主体
 
@@ -96,6 +109,13 @@ ffmpeg -i in.mp4 -filter:v "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | gr
 
 不负责衔接镜头：起止秒按情绪变化的大致位置定，精确入点、交叉过渡交给剪辑。
 
+**留白：一集最重要的那一句台词或那一个瞬间，音乐停掉。** 观众在突然的安静里最专注，音乐一直铺满反而削弱它。
+- 一集最多留一处，长度 2–5 秒。选剧本里信息量或情绪冲击最大的一刻（真相揭穿、角色死去、关键誓言），不是每句重要台词都留。
+- 做法是在切分表里让前一条的 `end` 早于后一条的 `start`，中间空着；不在提示词里叫模型「停一下」，模型做不到准确的静音。
+- 留白不算新的一条，不占 10–45 秒的长度要求；但空档前后两条仍按相邻条目查响度档差。
+
+**集尾悬念：** 剧本在集尾抛出钩子（来电、反转、新威胁出现）时，最后一条的提示词结尾写成悬而不决（见步骤 5「结尾形态」），给下一集留口子；不单独生成一条 sting。
+
 ### 4.5 排响度档（整集起伏）
 
 每条标 `level`（0–6，**1 档 = 2 LU**，6 = 主峰），压制时 level 6 = -16 LUFS（和对白齐平），每降一档 -2 LU：5=-18、4=-20、3=-22、2=-24、1=-26、0=-28。没鼓、慢慢铺的条目再标 `"bed": true`。
@@ -110,6 +130,8 @@ ffmpeg -i in.mp4 -filter:v "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | gr
 | 4 | **铺垫（`bed`）加起来不超过有音乐总时长的一半** | 铺垫太多整集都在憋，放不出来 |
 
 排法：先定主峰（剧情最高点那条 = 6），再把它前一条压到 ≤ 2，其余条在 2–5 之间交替，保证相邻差 ≥ 2 档。情绪本来就轻的（悲恸、回忆）放低档，恰好可以当主峰前的「憋」。
+
+和对白的关系（参考常规混音：音乐垫在对白下比对白低 8–12 dB，没有对白时只低 2–4 dB）：步骤 1 ⑤ 判为「垫底」的条（台词密集）一般排 level ≤ 3；level 5–6 留给台词少、靠音乐推情绪的条。这只是排档时的偏好，不在对白处做自动压低。
 
 ### 5. 写提示词
 
@@ -156,6 +178,10 @@ plan 里的 `palette` 会自动拼到每条末尾，保证整集同一个乐团�
   - 不写 `restrained`、`never peaks`、`subtle`、`sparse`；本条的 `negative` 也不放 `sudden changes`、`big drop`；
   - 一条仍只表达一种情绪，高潮是这种情绪的顶点，不是换情绪。
 - **换调体现情绪转折**：相邻两条用不同的调。情绪反差大的用远关系调，反差小的用近关系调。
+- **结尾形态**：只给后面是留白的那条和集尾那条写，放在弧线约束之后：
+  - 段落收束、情绪落地：`ends on a resolved final chord with a natural decay`；
+  - 集尾悬念：`ends unresolved on a suspended chord, left hanging`；
+  - 其他条不写，结尾由压制时的 1 秒淡出处理，写了也会被剪掉。
 - 排除项只写能被去掉的东西，统一放 `negative`。
 - 不写艺术家、乐队、具体影视原声名，把想要的感觉翻译成乐器、调式、演奏法和录音质感。
 
@@ -179,6 +205,7 @@ FAL_KEY=... python3 -I ~/.agents/skills/drama-bgm/scripts/gen_sa3.py plan.json <
 - 已有音频不会被覆盖，旧文件自动备份成 `M02_悲恸.r1.mp3`、`.r2.mp3`。想回到某一版，把备份改回原名即可。
 - 每次生成都会追加到 `<输出目录>/generation-log.jsonl`，记录时间、模型、完整提示词、negative、时长、seed、费用、sha256。
 - 人已经认可的条目不要因为相邻条目改了就重跑，用 `--only` 只重跑要改的那条。
+- **主峰条生成两版挑一版**：主峰决定整集爽不爽，同一提示词出两版的差异很大。对主峰条再跑一次 `--only`，第一版会自动备份成 `.r1`，两版都听，留更高昂的那版（多花一条的钱）。
 
 ### 7. 压制
 
@@ -188,7 +215,7 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 ```
 硬压：每条放在自己的 `[start, end)`，只做响度和淡入 0.5 秒、淡出 1 秒，与原音轨混合（`normalize=0`，原声不变）。不对齐镜头、不做交叉过渡。视频流直接复制。
 
-响度按 `level` 定，见 4.5。整体太响或太小只调 `--peak`，不改档差。`mix.py` 同时输出纯 BGM 轨 `out.mp4.bgm.wav`，`check.py` 用它实测每条响度（避开淡入淡出），相邻实测差不到 3 LU、或主峰前实测低不到 7 LU 都算不通过。
+响度按 `level` 定，见 4.5。整体太响或太小只调 `--peak`，不改档差。`mix.py` 同时输出纯 BGM 轨 `out.mp4.bgm.wav`，`check.py` 用它实测每条响度（避开淡入淡出），相邻实测差不到 3 LU、或主峰前实测低不到 7 LU 都算不通过。它也查留白：条目重叠、留白超过一处、或留白不在 2–5 秒都算不通过。留白处 `mix.py` 自然是静音，不用特殊处理。
 
 **自查三问**（把 `.bgm.wav` 单独拿出来听）：音乐轨是不是一条平线？主峰前有没有明显的「低」？铺垫加起来有没有超过一半？
 
@@ -213,6 +240,9 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 - [ ] 每条 10–45 秒、只有一个情绪词
 - [ ] `check.py` 通过：相邻差 ≥ 2 档、主峰前 ≥ 4 档、只有一个主峰、铺垫 ≤ 一半
 - [ ] 提示词力度和 level 一致；只有主峰条有满编制和爆发点
+- [ ] 每条 BPM 落在它区间的剪辑节奏档里；palette 和 motifs 与本剧前几集一致
+- [ ] 留白最多一处、2–5 秒，选在全集最关键的那一刻；留白前那条和集尾那条写了结尾形态
+- [ ] 主峰条出过两版，人耳挑过
 - [ ] 每条只有一件主奏，八个维度都写到了，没有裸用 `epic` / `dark` / `cinematic`
 - [ ] 对每条音频文件跑 `volumedetect` 确认有声音，再交给人听（AI 音频分析不可靠，以人耳为准）
 
@@ -221,6 +251,7 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 ```json
 {
   "palette": "Acoustic orchestral instruments with folk colour: tin whistle, celtic harp, frame drum, close-mic low strings, warm concert hall reverb, fantasy film underscore.",
+  "motifs": {"尼诺": "simple five-note rising motif on tin whistle", "母子": "gentle three-note lullaby figure on celtic harp"},
   "negative": "vocals, wordless vocals, choir, synthesizer, electronic drums, sudden changes",
   "cues": [
     {"name": "M01_恐惧压迫", "start": 0, "end": 40, "level": 4, "basis": "4 同向升级", "prompt": "TrackType: Music. ..."},
@@ -229,7 +260,7 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
   ]
 }
 ```
-`end` 等于下一条的 `start`，最后一条的 `end` 等于视频时长。条目里的 `negative` 会覆盖全局 `negative`，主峰条用它去掉 `sudden changes`。
+`end` 一般等于下一条的 `start`，最后一条的 `end` 等于视频时长；只有留白处 `end` 早于下一条 `start`（见步骤 4「留白」）。条目里的 `negative` 会覆盖全局 `negative`，主峰条用它去掉 `sudden changes`。`motifs` 只给人看、跨集复制，脚本不读，动机要写进各条 `prompt`。
 
 ## 常见错误
 
@@ -276,7 +307,9 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 - 提示词：[musegen/music-prompt-skill](https://github.com/musegen/music-prompt-skill)、[Stable Audio 3 提示词指南](https://stability.ai/guides/stable-audio-3-prompt-guide)、[ElevenLabs music skill](https://github.com/elevenlabs/skills/blob/main/music/SKILL.md)
 - 从剧本推导配乐（戏剧作用、潜台词、动机、乐器情绪表）：[calesthio/music-supervision-scoring](https://github.com/calesthio/generative-media-skills/blob/main/skills/production/audio-craft/music-supervision-scoring/SKILL.md)、[Film and Media Scoring Composer](https://www.thepromptindex.com/skill/1428-film-scoring)、[thenpceo/cinematic-score-and-sfx-skill](https://github.com/thenpceo/cinematic-score-and-sfx-skill)
 - 切分规则：剪辑组《BGM 规则》。
-- 参考 skill 里未采用的：一条配乐内做情绪变化、按时间码分段写提示词（与「一条一种情绪」冲突）；卡帧硬同步、生成后时间拉伸对齐画面、对白处自动压低、音效与分轨交付（与「只生成、硬压，衔接交给剪辑」的分工冲突）；版权清算和 cue sheet（AI 原创配乐暂不需要）。
+- 整部剧主题与关系动机、关键台词下留白、BPM 跟剪辑节奏、结尾形态、集尾悬念：[hojiahao/cinefoundry sound-design-and-music](https://github.com/hojiahao/cinefoundry)（含 micro-drama 部分）。
+- 音乐与对白的相对电平、静音靠剪掉不靠让模型生成、主峰出两版挑、音乐在结尾落地：[thatjuan/video-production](https://github.com/thatjuan/agent-skills/blob/main/skills/creative/video-production/SKILL.md) 的 `references/sound.md`、`assembly.md`。
+- 参考 skill 里未采用的：一条配乐内做情绪变化、按时间码分段写提示词、composition plan 分段（与「一条一种情绪」冲突）；卡帧硬同步、生成后时间拉伸对齐画面、对白处自动压低（sidechain / ducking，对白下压 -12 至 -18 LU）、音效与分轨交付、单独的 sting 音效（与「只生成、硬压，衔接交给剪辑」的分工冲突，音效由 Seedance 自带）；整片 video-to-music 一次生成（ElevenLabs、sonilo 都有，但无法按情绪分条、控制档差，暂不用）；版权清算和 cue sheet（AI 原创配乐暂不需要）。
 
 ## 版本
 
