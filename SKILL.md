@@ -13,7 +13,7 @@ description: |
 输入：
 - **剧本或分镜**（必须）：推导音乐方向、判定情绪主体和情绪变化。不许只看画面猜剧情。
 - **成片视频**（必须）：用来定每条 BGM 的起止秒。只有剧本时只能估，必须在产出里标「待按成片校准」。
-- 音乐模型 key：Stable Audio 3 走 fal（`FAL_KEY`），ElevenLabs 走 Vercel AI Gateway。不许写进文件或输出。
+- 音乐模型 key：Stable Audio 3 走 fal（`FAL_KEY`），ElevenLabs 走 Vercel AI Gateway（`AI_GATEWAY_API_KEY`），都从环境变量传。不许写进文件或输出。
 
 产出：
 1. **音乐方向**：世界观底色（palette）、主角动机、每条的戏剧作用、潜台词、垫底还是主导，每一项都写出剧本依据。
@@ -267,7 +267,7 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 | 现象 | 原因 | 处理 |
 |---|---|---|
 | 成片后半段「没有 BGM」 | 拼接或截断时出错，不是模型问题 | 先单独听生成的原始音频，再查压制 |
-| BGM 听不到 | 基准响度比对白低太多 | 先测原片响度，BGM 基准在对白下方约 4 LU |
+| BGM 听不到 | 原片对白比 -16 LUFS 响很多 | 先测原片响度，把 `--peak` 调到和对白齐平 |
 | 整集一样响，没起伏 | 相邻只差一档，或提示词力度和 level 不一致 | 按 4.5 重排，跑 `check.py` |
 | 想按场景切 | 把场景变化当成换曲依据 | 回到判定表，只看情绪 |
 | 反派高光配了燃曲 | 情绪主体选错 | 跟有反应镜头的主角 |
@@ -278,7 +278,13 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 
 ## 换用 ElevenLabs Music v2.5（Vercel）
 
-写法参照 ElevenLabs 官方 [music skill](https://github.com/elevenlabs/skills/blob/main/music/SKILL.md)、[best practices](https://elevenlabs.io/docs/overview/capabilities/music/best-practices)，以及专门整理它提示词的 [ai-prompting-guides/elevenlabs-audio](https://github.com/CalamitousFelicitousness/ai-prompting-guides/blob/main/docs/elevenlabs-audio.md)：
+```bash
+cd ~/.agents/skills/drama-bgm/scripts && npm install      # 首次
+AI_GATEWAY_API_KEY=... node ~/.agents/skills/drama-bgm/scripts/gen_el.mjs plan.json <输出目录> [M03_追杀 ...]
+```
+备份、日志规则和 `gen_sa3.py` 一样；压制和 `check.py` 通用。ElevenLabs 的 plan 和 SA3 的不能混用：条目写 `styles`（数组）和 `text`，不写 `prompt`；全局 `negative` 是数组；没有 `palette`，底色写进每条 `styles`。
+
+提示词写法（来源见「参考来源」）：
 
 - **五个问题必须答完**：曲风、情绪、乐器、速度、制作年代/处理。没答的项模型按「最平均」填。
 - **乐器要带性格，不只写名字**：`breathy tin whistle`、`close-mic cello with audible bow`，而不是 `whistle, cello`。
@@ -287,22 +293,23 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 - **默认带人声**：必须 `forceInstrumental: true`，提示词里也写 instrumental。
 - **不要重复**：styles 和 text 不写同一件事。styles 管整体（曲风、情绪、BPM、调式、主奏乐器、录音质感），text 只讲时间顺序和留白。重复描述会挤掉信息、稀释重点。
 - **提示词不是越长越好**：官方说短而有画面感的提示词更有创造力，长提示词换的是控制力。BGM 要可控，用中等长度。
-- 每条在 plan 里写 `styles`（6–10 个标签）和 `text`；拼成 `<styles>. <text>. No <negative>.`，带 `musicLengthMs`。
+- `styles` 6–10 个标签；脚本拼成 `<styles>. <text>. No <negative>.`。
 - 不能写艺术家、乐队、影视原声名，会返回 `bad_prompt`。
 - composition plan（分段正反向 styles、seed 复现）更准，但 **Vercel 不透传**（2026-11 实测 invalid elevenlabs provider options），要用得直连 ElevenLabs API。
-- 按秒计费 $0.0025/秒，同样按 `end - start + 2.5` 秒生成，压制和 `check.py` 都通用。
+- 按秒计费 $0.0025/秒，同样按 `end - start + 2.5` 秒生成。
 
 ## 模型选择（2026-11 实测）
 
 | 模型 | 50 分钟一部剧（约 110 条） | 说明 |
 |---|---|---|
 | Stable Audio 3 Medium（fal） | 约 30 元 | 默认。时长精确可控，纯器乐 |
-| ElevenLabs Music v2.5（Vercel） | 约 53 元 | 效果稳，贵一倍 |
-| 豆包音乐（火山） | 约 6 元 | 已淘汰：不按提示词出曲，偏电子 |
+| ElevenLabs Music v2.5（Vercel） | 约 53 元 | 效果稳，贵一倍；会照力度词出不同响度 |
+
+测过并淘汰：豆包音乐（不按提示词出曲）、MiniMax、Fun-Music、Lyria 2（贵）。
 
 ## 参考来源
 
-- ElevenLabs 专用：[ai-prompting-guides/elevenlabs-audio](https://github.com/CalamitousFelicitousness/ai-prompting-guides/blob/main/docs/elevenlabs-audio.md)、[fcsouza/elevenlabs-sound-music](https://github.com/fcsouza/agent-skills/blob/main/skills/elevenlabs-sound-music/SKILL.md)
+- ElevenLabs 专用：[官方 best practices](https://elevenlabs.io/docs/overview/capabilities/music/best-practices)、[ai-prompting-guides/elevenlabs-audio](https://github.com/CalamitousFelicitousness/ai-prompting-guides/blob/main/docs/elevenlabs-audio.md)、[fcsouza/elevenlabs-sound-music](https://github.com/fcsouza/agent-skills/blob/main/skills/elevenlabs-sound-music/SKILL.md)
 - 响度规则：剪辑组的四条动态规则（相邻差两档、主峰前憋、一集一个主峰、铺垫不过半）
 - 提示词：[musegen/music-prompt-skill](https://github.com/musegen/music-prompt-skill)、[Stable Audio 3 提示词指南](https://stability.ai/guides/stable-audio-3-prompt-guide)、[ElevenLabs music skill](https://github.com/elevenlabs/skills/blob/main/music/SKILL.md)
 - 从剧本推导配乐（戏剧作用、潜台词、动机、乐器情绪表）：[calesthio/music-supervision-scoring](https://github.com/calesthio/generative-media-skills/blob/main/skills/production/audio-craft/music-supervision-scoring/SKILL.md)、[Film and Media Scoring Composer](https://www.thepromptindex.com/skill/1428-film-scoring)、[thenpceo/cinematic-score-and-sfx-skill](https://github.com/thenpceo/cinematic-score-and-sfx-skill)
@@ -313,7 +320,7 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 
 ## 版本
 
-本 skill 目录是独立 git 仓库，每个版本打 tag，与测试成片的版本号一致，改动记录见 `CHANGELOG.md`。
+本 skill 目录是独立 git 仓库，每个版本打 tag，改动记录和每版对应的测试成片见 `CHANGELOG.md`。
 
 ```bash
 cd ~/.agents/skills/drama-bgm
@@ -321,4 +328,4 @@ git log --oneline --decorate     # 看有哪些版本
 git diff v5 v6 -- SKILL.md       # 对比两版规则
 git checkout v5 -- .             # 整体回滚到 v5（再提交一次即可固定）
 ```
-改 skill 后提交并打新 tag；测试成片和音频目录用同一个版本号命名（如 `v6/`、`*_v6*.mp4`）。
+改 skill 后提交并打新 tag；测试成片和音频目录用 tag 名命名（如 `v8.0/`、`*_v8.0_*.mp4`）。
