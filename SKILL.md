@@ -1,9 +1,9 @@
 ---
 name: drama-bgm
 description: |
-  只读剧本，给短剧配 BGM：从剧本推导该用什么音乐（世界观底色、主角动机、每条的戏剧作用和潜台词），按情绪切分音乐段并从剧本估算时长，写 AI 音乐模型提示词（Stable Audio 3 或 ElevenLabs），产出 plan.json。不看画面；生成和硬压进视频由下游执行（镜头衔接交给剪辑）。
-  用户常这么说：「给这集配 BGM」「按剧本切一下音乐」「这段该配什么音乐」「写几条 BGM 提示词」「把 BGM 压进视频」「这里该不该换音乐」「BGM 不好听 / 高潮太平 / 听不到，改一改」。
-  不适用：音效/拟音（Seedance 出视频时已自带）、带歌词的歌曲、单独做一首完整音乐作品。
+  只读剧本，给短剧配 BGM：从剧本推导该用什么音乐（世界观底色、主角动机、每条的戏剧作用和潜台词），按情绪切分音乐段并从剧本估算时长，写 AI 音乐模型提示词（Stable Audio 3 或 ElevenLabs），产出 plan.json，能调用模型时生成音频。不看画面；压制进视频和镜头衔接不归本 skill。
+  用户常这么说：「给这集配 BGM」「按剧本切一下音乐」「这段该配什么音乐」「写几条 BGM 提示词」「这里该不该换音乐」「BGM 不好听 / 高潮太平，改一改」。
+  不适用：音效/拟音（Seedance 出视频时已自带）、把 BGM 压进视频、带歌词的歌曲、单独做一首完整音乐作品。
 ---
 
 # 短剧 BGM：读剧本、切分、提示词
@@ -64,7 +64,7 @@ description: |
 
 音区同样带情绪：低音区 = 沉重、黑暗、压迫；中音区 = 温暖、日常；高音区 = 脆弱、紧张或光亮。同一件乐器，换音区就换情绪（大提琴低音区是压迫，高把位是哭腔）。
 
-**⑤ 这条底下对白多不多。** 剧本里这段台词密集时，这条按「垫底」写：一件独奏乐器或长音铺底、低音区、少打击、不写抢耳的旋律；台词少、靠动作描写推进时按「主导」写，旋律和编制都可以放开。这是在编配上让位，不是压制时压低音量。
+**⑤ 这条底下对白多不多。** 剧本里这段台词密集时，这条按「垫底」写：一件独奏乐器或长音铺底、低音区、少打击、不写抢耳的旋律；台词少、靠动作描写推进时按「主导」写，旋律和编制都可以放开。这是在编配上让位，不靠压低音量。
 
 ### 2. 从剧本估时间线
 
@@ -121,7 +121,7 @@ description: |
 
 ### 4.5 排响度档（整集起伏）
 
-每条标 `level`（0–6，**1 档 = 2 LU**，6 = 主峰），压制时 level 6 = -16 LUFS（和对白齐平），每降一档 -2 LU：5=-18、4=-20、3=-22、2=-24、1=-26、0=-28。没鼓、慢慢铺的条目再标 `"bed": true`。
+每条标 `level`（0–6，6 = 主峰），外部压制按它定响度（**1 档 = 2 LU**，level 6 和对白齐平）。没鼓、慢慢铺的条目再标 `"bed": true`。
 
 四条硬规则，`check.py` 会逐条查：
 
@@ -169,12 +169,12 @@ plan 里的 `palette` 会自动拼到每条末尾，保证整集同一个乐团�
 - **`For …` 一句写潜台词**，不写动作：`For a mother's love as she sacrifices herself to save her son`，而不是 `For a woman stabbed by a sword`。
 - **必须写制作质感**：`close-mic cello`、`dry percussion`、`large dark hall reverb` 等。这一项最能把平庸和具体拉开。
 - **判定表第 4 条（同向升级）** 要写弧线：`starts sparse, builds steadily to full orchestra`。
-- **提示词里的力度要和 level 一致**，不然压制拉开了响度，音乐本身还是平的：
+- **提示词里的力度要和 level 一致**，不然只是音量拉开了，音乐本身还是平的：
   - level 0–2：`pianissimo`、`sparse`、一两件乐器；作为主峰前的「憋」时写 `held back, quiet, no drums`；
   - level 3–5：`mezzo-forte`、有节奏层，鼓从第一小节就在（不是铺垫）；
   - `bed: true` 的条必须写 `no drums`，非铺垫条不写；
   - 整集只有主峰那条能写 `fortissimo`、`full orchestra`，其他条不能用这些词。
-  - 实测（2026-11，牧场 v7 原始音频）：**ElevenLabs 会照力度词出不同响度**（憋的那条 -23.6、主峰 -14.1 LUFS，差约 9.5 LU）；**Stable Audio 3 不会**，它把每条输出都做到差不多响（憋的那条 -15.5，比恐惧那条还响）。所以 SA3 的响度起伏只能靠 `mix.py` 拉开，提示词里的力度词对它只影响编制疏密和听感，仍要写。
+  - 实测（2026-11，牧场 v7 原始音频）：**ElevenLabs 会照力度词出不同响度**（憋的那条 -23.6、主峰 -14.1 LUFS，差约 9.5 LU）；**Stable Audio 3 不会**，它把每条输出都做到差不多响（憋的那条 -15.5，比恐惧那条还响）。所以 SA3 的响度起伏只能靠压制拉开，提示词里的力度词对它只影响编制疏密和听感，仍要写。
 - **主峰（level 6）必须高昂，不能平：**
   - 写满编制和力度：`full orchestra`、`fortissimo`、`soaring brass melody`、`thundering taiko and timpani`、`crashing cymbals`、`high strings an octave up`；
   - 写清楚爆发点：`hits full intensity within the first 4 bars` 或 `big swell into a full-orchestra climax`；
@@ -184,7 +184,7 @@ plan 里的 `palette` 会自动拼到每条末尾，保证整集同一个乐团�
 - **结尾形态**：只给后面是留白的那条和集尾那条写，放在弧线约束之后：
   - 段落收束、情绪落地：`ends on a resolved final chord with a natural decay`；
   - 集尾悬念：`ends unresolved on a suspended chord, left hanging`；
-  - 其他条不写，结尾由压制时的 1 秒淡出处理，写了也会被剪掉。
+  - 其他条不写，压制时结尾会被裁掉，写了也听不到。
 - 排除项只写能被去掉的东西，统一放 `negative`。
 - 不写艺术家、乐队、具体影视原声名，把想要的感觉翻译成乐器、调式、演奏法和录音质感。
 
@@ -220,38 +220,22 @@ plan 里的 `palette` 会自动拼到每条末尾，保证整集同一个乐团�
 | 太俗 / 像预告片 | 措辞 | 删 `epic`、`cinematic` 这类词，换成具体乐器和质感 |
 | 和剧不搭 | palette | 回到步骤 1 ① 重新推导底色 |
 | 听着像好几首歌 | 统一性 | 检查 palette 和主角动机是否每条都带上 |
-| 音量小 / 没起伏 | 压制 | 调 `--peak` 或 `level`，不用重新生成；跑 `check.py` |
+| 没起伏 | level、力度词 | 按 4.5 重排 level，核对提示词力度和 level 一致；音量问题交给压制 |
 
-## 下游执行（不是文本模型的任务）
+## 生成（有执行环境时）
 
-文本模型交出 plan.json 就算完成。下面是有执行环境的程序或人拿到 plan 之后做的事，写在这里是为了让 plan 的格式和它们对得上。
-
-### 生成
+文本模型交出 plan.json 就算完成。能调用模型时按下面生成；压制进视频不归本 skill，由外部按 plan 的 `from` / `start` / `end` / `level` 处理。
 
 ```bash
 FAL_KEY=... python3 -I ~/.agents/skills/drama-bgm/scripts/gen_sa3.py plan.json <输出目录> [--only M03_追杀 ...]
 ```
-每条按 `(end - start) × 1.2 + 2.5` 秒生成：时长是从剧本估的，多留 20% 给下游按真实秒数裁剪。单价 $0.0376/条，与时长无关。
+每条按 `(end - start) × 1.2 + 2.5` 秒生成：时长是从剧本估的，多留 20% 给压制时按真实秒数裁剪。单价 $0.0376/条，与时长无关。
 
 - 条目名用固定编号加情绪：`M01_恐惧压迫`、`M02_悲恸`。改版时不重新编号，回看日志和反馈才对得上。
 - 已有音频不会被覆盖，旧文件自动备份成 `M02_悲恸.r1.mp3`、`.r2.mp3`。想回到某一版，把备份改回原名即可。
 - 每次生成都会追加到 `<输出目录>/generation-log.jsonl`，记录时间、模型、完整提示词、negative、时长、seed、费用、sha256。
 - 人已经认可的条目不要因为相邻条目改了就重跑，用 `--only` 只重跑要改的那条。
 - **主峰条生成两版挑一版**：主峰决定整集爽不爽，同一提示词出两版的差异很大。对主峰条再跑一次 `--only`，第一版会自动备份成 `.r1`，两版都听，留更高昂的那版（多花一条的钱）。
-
-### 压制
-
-先按锚句把 plan 里的 `start` / `end` 改成成片里的真实秒数，再压制：
-
-```bash
-python3 -I ~/.agents/skills/drama-bgm/scripts/mix.py in.mp4 plan.json <音频目录> out.mp4 [--peak -16]
-python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
-```
-硬压：每条放在自己的 `[start, end)`，只做响度和淡入 0.5 秒、淡出 1 秒，与原音轨混合（`normalize=0`，原声不变）。不对齐镜头、不做交叉过渡。视频流直接复制。
-
-响度按 `level` 定，见 4.5。整体太响或太小只调 `--peak`，不改档差。`mix.py` 同时输出纯 BGM 轨 `out.mp4.bgm.wav`，`check.py` 用它实测每条响度（避开淡入淡出），相邻实测差不到 3 LU、或主峰前实测低不到 7 LU 都算不通过。它也查留白：条目重叠、留白超过一处、或留白不在 2–5 秒都算不通过。留白处 `mix.py` 自然是静音，不用特殊处理。
-
-**自查三问**（把 `.bgm.wav` 单独拿出来听）：音乐轨是不是一条平线？主峰前有没有明显的「低」？铺垫加起来有没有超过一半？
 
 ## plan.json
 
@@ -273,15 +257,12 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 
 | 现象 | 原因 | 处理 |
 |---|---|---|
-| 成片后半段「没有 BGM」 | 拼接或截断时出错，不是模型问题 | 先单独听生成的原始音频，再查压制 |
-| BGM 听不到 | 原片对白比 -16 LUFS 响很多 | 先测原片响度，把 `--peak` 调到和对白齐平 |
-| 整集一样响，没起伏 | 相邻只差一档，或提示词力度和 level 不一致 | 按 4.5 重排，跑 `check.py` |
+| 整集一样响，没起伏 | 相邻只差一档，或提示词力度和 level 不一致 | 按 4.5 重排，核对力度词 |
 | 想按场景切 | 把场景变化当成换曲依据 | 回到判定表，只看情绪 |
 | 反派高光配了燃曲 | 情绪主体选错 | 跟剧本里写了反应的主角 |
 | 音乐和剧本世界不搭 | palette 没从剧本推导 | 回到步骤 1 ① |
 | 风格跑成电子/科幻 | 没写乐器和制作质感 | 补主奏乐器和 `acoustic orchestral instruments only` |
 | 每条都像不同的歌 | 各写各的编制和空间，没有主角动机 | 用 `palette` 统一，加主角动机 |
-| `mix.py` 报音频不够长 | 生成时长小于播放区间 | 重新生成该条 |
 
 ## 换用 ElevenLabs Music v2.5（Vercel）
 
@@ -289,7 +270,7 @@ python3 -I ~/.agents/skills/drama-bgm/scripts/check.py plan.json out.mp4.bgm.wav
 cd ~/.agents/skills/drama-bgm/scripts && npm install      # 首次
 AI_GATEWAY_API_KEY=... node ~/.agents/skills/drama-bgm/scripts/gen_el.mjs plan.json <输出目录> [M03_追杀 ...]
 ```
-备份、日志规则和 `gen_sa3.py` 一样；压制和 `check.py` 通用。ElevenLabs 的 plan 和 SA3 的不能混用：条目写 `styles`（数组）和 `text`，不写 `prompt`；全局 `negative` 是数组；没有 `palette`，底色写进每条 `styles`。
+备份、日志规则和 `gen_sa3.py` 一样。ElevenLabs 的 plan 和 SA3 的不能混用：条目写 `styles`（数组）和 `text`，不写 `prompt`；全局 `negative` 是数组；没有 `palette`，底色写进每条 `styles`。
 
 提示词写法（来源见「参考来源」）：
 

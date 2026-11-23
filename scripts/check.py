@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""按响度规则自查 plan.json，给了纯 BGM 轨时再实测每条响度。
+"""按响度档规则自查 plan.json。
 
-用法: python3 -I check.py plan.json [<out>.bgm.wav]
+用法: python3 -I check.py plan.json
 规则（1 档 = 2 LU，level 0..6，6 = 主峰）:
   1. 相邻两条至少差 2 档（4 LU）
   2. 主峰前一条至少低 4 档（8 LU）
@@ -13,25 +13,15 @@
 import json
 import math
 import pathlib
-import re
-import subprocess
 import sys
 
-STEP_LU, TOP = 2.0, 6
+TOP = 6
 ADJ_MIN, PRE_PEAK_MIN = 2, 4
 GAP_MIN, GAP_MAX, GAP_EPS = 2.0, 5.0, 0.05
 
 
-def measure(wav, start, end):
-    """测 [start+1, end-1.5) 的积分响度，避开淡入淡出。"""
-    out = subprocess.run(
-        ["ffmpeg", "-hide_banner", "-i", wav, "-af", f"atrim={start + 1}:{end - 1.5},ebur128",
-         "-f", "null", "-"], capture_output=True, text=True).stderr
-    return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", out)[-1])
-
-
 def main():
-    if len(sys.argv) not in (2, 3):
+    if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     cues = json.loads(pathlib.Path(sys.argv[1]).read_text())["cues"]
     errs = []
@@ -66,16 +56,6 @@ def main():
         errs.append(f"规则4 铺垫 {bed:.1f}s 超过有音乐时长 {music:.1f}s 的一半")
 
     print(f"铺垫占比 {bed / music:.0%}，留白 {[round(g, 1) for g in gaps]}，主峰 {[cues[i]['name'] for i in peaks]}")
-    if len(sys.argv) == 3:
-        meas = [measure(sys.argv[2], c["start"], c["end"]) for c in cues]
-        for c, m in zip(cues, meas):
-            print(f'{c["name"]:<14} level {c["level"]}  实测 {m:6.1f} LUFS')
-        for (a, ma), (b, mb) in zip(zip(cues, meas), list(zip(cues, meas))[1:]):
-            if abs(ma - mb) < ADJ_MIN * STEP_LU - 1:  # 留 1 LU 测量容差
-                errs.append(f'实测 {a["name"]}→{b["name"]} 只差 {abs(ma - mb):.1f} LU，听着像一条平线')
-        for i in peaks:
-            if i and meas[i] - meas[i - 1] < PRE_PEAK_MIN * STEP_LU - 1:
-                errs.append(f'实测 主峰前只低 {meas[i] - meas[i - 1]:.1f} LU')
     for e in errs:
         print("✗", e)
     print("通过" if not errs else f"{len(errs)} 项不通过")
