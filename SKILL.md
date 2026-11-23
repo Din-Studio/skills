@@ -20,14 +20,14 @@ description: |
 
 有本剧前几集的 plan.json 时，`palette` 和已有的 `motifs` 原样沿用，不改。
 
-**底色 `palette`**：由时代、地域、题材定整集的乐器组合和录音空间，每条共用。
+**底色 `palette`**：由时代、地域、题材定整集的乐器组合和录音空间，每条共用。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
 
 | 剧本世界 | 底色 |
 |---|---|
-| 西式奇幻 / 中世纪 / 兽人部落 | 原声管弦 + 民谣乐器（锡口哨、竖琴、手鼓、低音提琴），暗色音乐厅混响 |
-| 古装 / 仙侠 / 武侠 | 管弦 + 中国民乐（古筝、二胡、笛、大鼓），空旷山谷混响 |
+| 西式奇幻 / 中世纪 / 兽人部落 | 原声管弦 + 民谣乐器（锡口哨、竖琴、低音提琴），低沉的音乐厅混响 |
+| 古装 / 仙侠 / 武侠 | 管弦 + 中国民乐（古筝、二胡、笛），空旷山谷混响 |
 | 都市 / 豪门 / 职场 | 钢琴 + 弦乐 + 克制的现代节拍，干净近场 |
-| 悬疑 / 犯罪 | 低音弦乐、低沉钢琴、稀疏打击，偏干 |
+| 悬疑 / 犯罪 | 低音弦乐、低沉钢琴，偏干 |
 | 科幻 / 机甲 | 管弦 + 合成器混合，宽声场 |
 
 表里没有的题材，按最接近的一行推导。
@@ -35,7 +35,7 @@ description: |
 **动机 `motifs`**：
 - 主角一个 4–8 音的简单动机，写明承载乐器和旋律走向，如 `simple five-note rising motif on tin whistle`。
 - 反复出场的关键人物或关系可以各有一个动机。只给本集当过情绪主体的人物或关系定；新角色在后面某集成为情绪主体时，再在 `motifs` 里新增。一集内用到的动机不超过两个。
-- 每条都要出现动机，用这条情绪主体对应的那个；只按情绪变处理：悲伤放慢、转小调、交给大提琴；燃时交给铜管、放大。
+- 每条都要出现动机，用这条情绪主体对应的那个；按情绪变处理，可以换承载乐器（按第 4 节乐器族表选这条情绪对应的乐器）：如悲伤放慢、转小调、交给大提琴；燃时交给铜管、放大。
 
 ## 2. 估时长
 
@@ -71,7 +71,7 @@ description: |
 - 集尾钩子（新威胁出现、来电、反转）和前一条情绪不同时，单独起一条，不受 10 秒下限约束；它是集尾那条，写悬念结尾。
 - 同一种情绪超过 45 秒：按判定表第 4 条拆成两条，后一条写成同一情绪的升级，换近关系调，两条按第 5 节差至少 2 档。
 - 边界只落在剧本的某一句上，每条的起点记剧本原句（`from`）。
-- **留白**：全集最关键的一刻（真相揭穿、角色死去、关键誓言）音乐停 3 秒，一集最多一处。写法：后一条的 `gap` 写那一刻的剧本原句；前一条 `end` = 这句的估算开始秒，后一条 `start` = 前一条 `end` + 3。
+- **留白**：全集最关键的一刻（真相揭穿、角色死去、关键誓言）音乐停 3 秒，一集最多一处。写法：后一条的 `gap` 写那一刻的剧本原句；前一条 `end` = 这句所在那一行的估算开始秒，后一条 `start` = 前一条 `end` + 3，后一条的 `from` 写落在这个秒数上的那一行。
 
 ## 4. 每条的音乐设定
 
@@ -157,8 +157,8 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
   - 同一情绪升级、或情绪相近（紧张 → 推进、悲恸 → 回忆）：近关系调，即关系大小调或上下五度（A minor ↔ C major / D minor / E minor）。
   - 情绪方向反转（悲 ↔ 燃、恐惧 ↔ 决心、压迫 ↔ 释放）或时间跳跃：远关系调，即三度关系或同主音大小调互换（A minor ↔ C# minor / F minor / A major）。
   - 拿不准时按观众听感判断：想让人觉得「接着发展」用近关系，想让人觉得「变天了」用远关系。
-- 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full orchestra`。
-- 结尾形态只写在两条上：留白前那条写收束 `ends on a resolved final chord with a natural decay`；集尾那条有钩子时写悬念 `ends unresolved on a suspended chord, left hanging`，没钩子时写收束。
+- 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full orchestra`。同一条又是主峰前那条时，`held back` 优先：只写 `slowly tightening`，不写 build。
+- 结尾形态只写在两条上：留白前那条写 `ends on a long held note`；集尾那条有钩子时写悬念 `ends unresolved on a suspended chord, left hanging`，没钩子时写收束。
 
 反例：
 - `epic, beautiful, emotional, high quality`：全是评价词。
@@ -203,12 +203,12 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 
 ```json
 {
-  "palette": "Acoustic orchestral instruments with folk colour: tin whistle, celtic harp, frame drum, close-mic low strings, warm concert hall reverb, fantasy film underscore.",
+  "palette": "Acoustic orchestral instruments with folk colour: tin whistle, celtic harp, double bass, close-mic low strings, warm concert hall reverb, fantasy film underscore.",
   "motifs": {"尼诺": "simple five-note rising motif on tin whistle", "母子": "gentle three-note lullaby figure on celtic harp"},
   "negative": "vocals, wordless vocals, choir, synthesizer, electronic drums, sudden changes",
   "cues": [
-    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "start": 0, "end": 40, "level": 2, "bed": true, "basis": "0 紧张；开场", "prompt": "TrackType: Music. ..."},
-    {"name": "M02_悲恸", "from": "▲梅拉倒地前，眼睛一直盯着地窖", "gap": "梅拉突然撞向小队长的刀尖", "start": 43, "end": 61, "level": 6, "basis": "3 悲恸；梅拉撞刀，情绪反转", "negative": "vocals, choir, synthesizer", "prompt": "..."}
+    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "start": 0, "end": 40.75, "level": 2, "bed": true, "basis": "0 紧张；开场", "prompt": "TrackType: Music. ..."},
+    {"name": "M02_悲恸", "from": "小队长：该死的！", "gap": "梅拉在旁边。突然撞向旁边尖牙帮小队长的刀尖", "start": 43.75, "end": 61, "level": 6, "basis": "3 悲恸；梅拉撞刀，情绪反转", "negative": "vocals, choir, synthesizer", "prompt": "..."}
   ]
 }
 ```
