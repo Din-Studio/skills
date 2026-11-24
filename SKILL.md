@@ -26,7 +26,7 @@ description: |
 | 爽剧 / 喜剧 | 受辱、被欺负写成带讽刺感的紧张（拨弦、木管跳音、低音单簧管、俏皮的小调），不写悲情；反击、打脸写成俏皮带劲的爽（明亮跳音弦乐、铜管短促重音、轻快打击，可以混现代节拍），不写皇家凯旋 |
 | 严肃 | 按第 4 节的情绪直接写，悲就悲、燃就燃 |
 
-它只是选乐器的范围，不拼进提示词；每条只写自己用到的乐器。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
+基调写进 `tone`（`爽剧` 或 `严肃`）。`palette` 只是选乐器的范围，不拼进提示词；每条只写自己用到的乐器。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
 
 | 剧本世界 | 底色 |
 |---|---|
@@ -75,7 +75,7 @@ description: |
 
 ## 4. 每条的音乐设定
 
-**戏剧作用**：从「紧张、揭示、推进、亲密、悲恸、回忆、释放、决心」里选一个，写进 `basis`。这条的情绪词、BPM 区间都按它定。按情绪主体此刻的处境和潜台词判断，不按事件类型套：同样是追逐，主角被动逃命、孤立无援时是紧张或推进；主角主动出击、反击得手时是释放。
+**戏剧作用**：从「紧张、揭示、推进、亲密、悲恸、回忆、释放、决心」里选一个，写进 `music.function`。这条的情绪词、BPM 区间都按它定。按情绪主体此刻的处境和潜台词判断，不按事件类型套：同样是追逐，主角被动逃命、孤立无援时是紧张或推进；主角主动出击、反击得手时是释放。
 
 **情绪直给**：每条的情绪一听就懂，悲就悲、燃就燃，不含蓄、不反讽、不做反差配乐。
 
@@ -138,7 +138,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 
 每条必须写到八项：
 
-1. 情绪词，只一个：`grieving`、`dread`、`resolute`、`tender`
+1. 情绪词，只一个，例如 `grieving`、`dread`、`resolute`、`tender`
 2. 调性，一条内不转调：`A minor, no key change`、`D dorian, no key change`
 3. 主奏，只一件，全程在：`solo cello carries the melody throughout`
 4. 演奏法：`legato`、`spiccato`、`tremolo`、`muted`、`breathy`、`plucked`
@@ -184,10 +184,11 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 - 乐器带性格：`breathy tin whistle`、`close-mic cello with audible bow`。
 - 排除项可以多写，放 `negative`。
 - 第 5、6 节的力度、主峰、换调、弧线规则同样适用。
+- `music` 照写；`emotion`、`genre`、`lead`、`key`、`bpm` 原样放进 `styles`（BPM 写 `86 BPM`）。
 
 ## 8. 按反馈修改
 
-输入里附带上一版 plan.json 和修改意见时，在上一版上改，不重新规划。一次只处理一条意见，只改该行列出的内容，其他不动。BPM 调整不超出该条戏剧作用的区间。
+输入里附带上一版 plan.json 和修改意见时，在上一版上改，不重新规划。一次只处理一条意见，只改该行列出的内容，其他不动；改了乐器、BPM、调就同步改 `music`。BPM 调整不超出该条戏剧作用的区间。
 
 | 反馈 | 怎么改 |
 |---|---|
@@ -203,6 +204,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 不满足就改 plan，再核对一遍：
 
 - 每条 `duration` 在 10–45 秒内（集尾钩子可短于 10 秒）、一个情绪词，`basis` 对得上判定表条目，有 `from` 和 `to`。
+- 每条 `music` 字段写全；`emotion`、`genre`、`lead`、`key`、`bpm` 在提示词里原样出现，`arc` 和弧线写法对得上。
 - 四条强度规则全部满足，`bed` 条 level ≤ 2。
 - 力度和 `level` 一致，只有主峰条满编制、有爆发点，编制服从情绪；`no drums` 只出现在 `bed` 条和主峰前那条。
 - 每条一件主奏、在中高音区、八项写全，没有裸用 `epic` / `dark` / `cinematic`。
@@ -213,16 +215,26 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 
 ```json
 {
+  "tone": "严肃",
   "palette": "Acoustic orchestral instruments with folk colour: tin whistle, celtic harp, double bass, close-mic low strings, warm concert hall reverb, fantasy film underscore.",
   "negative": "vocals, wordless vocals, choir, synthesizer, electronic drums, sudden changes",
   "cues": [
-    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "to": "颚颌（举着那截断角）：地契。在哪？", "duration": 38, "level": 2, "bed": true, "basis": "0 紧张；开场", "prompt": "TrackType: Music. ..."},
-    {"name": "M02_悲恸", "from": "▲麦克斯满脸是汗", "to": "▲尼诺抹了把眼泪把怀表和租约塞进怀里", "duration": 20, "level": 6, "basis": "3 悲恸；梅拉撞刀，情绪反转", "negative": "vocals, choir, synthesizer", "prompt": "..."}
+    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "to": "颚颌（举着那截断角）：地契。在哪？", "duration": 38, "level": 2, "bed": true, "basis": "0 开场；地窖里尼诺发抖", "music": {"function": "紧张", "emotion": "dread", "role": "垫底", "genre": "fantasy film underscore", "lead": "flute", "key": "A minor", "bpm": 78, "arc": "tighten"}, "prompt": "TrackType: Music. ..."},
+    {"name": "M02_悲恸", "from": "▲麦克斯满脸是汗", "to": "▲尼诺抹了把眼泪把怀表和租约塞进怀里", "duration": 20, "level": 6, "basis": "3 梅拉撞刀，情绪反转", "music": {"function": "悲恸", "emotion": "grieving", "role": "主导", "genre": "orchestral drama score", "lead": "cello", "key": "C# minor", "bpm": 66, "arc": "steady"}, "negative": "vocals, choir, synthesizer", "prompt": "..."}
   ]
 }
 ```
 - `name`：编号 + 情绪（`M01_恐惧压迫`），改版不重新编号；在两条之间插入新条时用 `M02a_…`。
 - `from` / `to`：这条覆盖的第一句和最后一句剧本原句，摘到能唯一定位即可。相邻两条首尾相接，不重叠、不留空。
 - `duration`：按第 2 节估的秒数，取整。
-- `basis`：判定表编号 + 戏剧作用 + 理由。
+- `basis`：判定表编号 + 理由。
+- `music`：这条选定的音乐参数，供检索复用，必须和提示词一致：
+  - `function`：戏剧作用，八选一（第 4 节）。
+  - `emotion`：提示词里那一个情绪词，原样。
+  - `role`：`垫底` 或 `主导`。
+  - `genre`：提示词里的曲风短语，原样。
+  - `lead`：主奏乐器，用提示词里的英文名，不带演奏法和音区（`cello`，不写 `solo cello`、`high cello`）。
+  - `key`：调，写成 `D minor`、`A major`、`D dorian`。
+  - `bpm`：整数。
+  - `arc`：弧线，四选一：`steady`（平稳，提示词写 `holds steady`）、`build`（同向升级）、`tighten`（主峰前收紧）、`unresolved`（集尾悬念）。同时符合几种时按 `unresolved` > `tighten` > `build` 取一个，提示词里各自的写法照写。
 - 条目里的 `negative` 覆盖全局 `negative`。
