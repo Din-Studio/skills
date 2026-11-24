@@ -32,6 +32,28 @@ drama-bgm/
 3. 运行 `python3 scripts/check.py plan.json`。退出码 0 为通过；非 0 时逐条打印违规项，把输出连同上一版 plan 发回 AI，AI 按 `SKILL.md` 第 8 节在原 plan 上修改。
 4. 下游按条取 `prompt` 和 `duration` 调音乐模型，按 `from` / `to` 对到成片位置，按 `level` 定音量。
 
+### 调用灵影网关生成音频
+
+两个模型已上线灵影网关，用 sk- API Key 调用，异步任务：
+
+| 模型 | model_id | duration 范围 |
+|---|---|---|
+| Stable Audio 3（BGM），默认 | `2a365fc2-2f0a-4782-a535-5c819a8f7aec` | 1–380 秒 |
+| ElevenLabs Music v2.5（BGM） | `5c07c007-662a-4276-998c-dd8b407772aa` | 3–300 秒 |
+
+```bash
+# 提交：每条 cue 一个请求，prompt 取 cue.prompt，duration 取 cue.duration
+curl -X POST https://lingying-gateway.echojoy.cn/gateway/v1/audios/generations \
+  -H "Authorization: Bearer $LY_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model_id":"2a365fc2-2f0a-4782-a535-5c819a8f7aec","input_data":{"prompt":"TrackType: Music. ...","duration":21}}'
+# 查询：status 为 success 时 data.result.url 是 mp3 下载链接
+curl https://lingying-gateway.echojoy.cn/gateway/v1/tasks/<task_id> -H "Authorization: Bearer $LY_API_KEY"
+```
+
+- SA3 不传 `negative_prompt`（它不生成歌词）。
+- ElevenLabs 的 plan 条目是 `styles` + `text`：拼成 `"<styles 用逗号连接>. <text>"` 作 prompt，`negative_prompt` 传 `lyrics`，网关会拼成 `No lyrics.`。
+- `ly audio` CLI 目前不支持 audio 类型模型，请直接调 HTTP 接口。
+
 ## 输入
 
 整部编剧稿或分镜的纯文本，一集或多集都可以，原样一次提供，不需要预处理。可以附带项目定位（画风、上映地区、平台形态、目标受众、题材类型、偏好曲风），不给的项由 AI 从剧本推断，例如：
