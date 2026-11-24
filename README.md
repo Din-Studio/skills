@@ -58,36 +58,36 @@ Diego： It's over.
 
 ## 输出
 
-`plan.json`，v9.16 对上面这集的实际输出，节选前 2 条（4 条中的第 1、2 条，第 2 条是本集主峰）：
+`plan.json`，v9.18 对上面这集的实际输出，节选前 2 条（4 条中的第 1、2 条，第 2 条是本集主峰）：
 
 ```json
 {
   "episodes": [
     {
       "episode": "第 1 集 / Episodio 1",
-      "palette": "Live-action realistic vertical short drama for South America; urban gangster revenge and protecting a daughter, serious. Preferred: trap, orchestral film score. Genres: trap, dark trap, suspense film score. Violin, piano, cello, low strings, electric guitar, low synth bass; nylon-string guitar, güira and bongos as South American colour; real-instrument texture, dry close-mic room.",
+      "palette": "Live-action realistic urban gangster revenge drama for a South American vertical-screen audience, serious. Preferred: trap, orchestral film score. Genres: trap, dark trap, orchestral film score. Electric guitar, nylon-string guitar, piano, cello, violin, strings, low synth; dry close-mic near-field production, melodies kept in the mid-high register for phone speakers.",
       "cues": [
         {
-          "name": "M01_威势揭示",
+          "name": "M01_威势亮相",
           "from": "△暴雨。探照灯的光柱扫过灰色高墙。",
-          "to": "卡洛斯（Carlos）（低声）：老大。十三年了。人、车、地盘，都还在。",
-          "duration": 21,
+          "to": "△迭戈看了一眼那部手机，抬手，把那部手机推回卡洛斯怀里。",
+          "duration": 23,
           "level": 2,
           "pov": "迭戈（主角）",
-          "pov_evidence": "△门里走出一个男人：旧格子衬衫，肩上搭着件旧夹克，手里拎着一个塑料袋。胡子拉碴。",
-          "basis": "0 揭示；开场。监狱门开、几十个兄弟雨中脱帽低头，交代迭戈出狱和旧日分量；兄弟们是放大器，情绪归迭戈；几乎全是描写，取区间下段。偏好：主角 × 揭示 × level 2 → suspense film score",
-          "prompt": "TrackType: Music. Violin melody, suspense film score, solemn, no vocals, 76 BPM, D minor, no key change. Solo violin carries a clear melody throughout, legato in the upper-middle register, slowly rising phrases; low strings hold long tones, nylon-string guitar harmonics answer the gaps. Soft and gentle, quiet, no drums. Dry close-mic strings, intimate room. Slowly tightening. For a feared man whose brothers waited thirteen years for him."
+          "pov_evidence": "△迭戈看了一眼那部手机，抬手，把那部手机推回卡洛斯怀里。",
+          "basis": "0 揭示；开场，十三年后出狱，几十人雨中脱帽低头迎老大，是威势亮相；脱帽低头的众兄弟是放大器，归迭戈；描写长、停顿多取下三分之一 BPM；主峰前一条，quiet, no drums。偏好：主角 × 揭示 × level 2 → orchestral film score",
+          "prompt": "TrackType: Music. Cello melody, orchestral film score, solemn, no vocals, 76 BPM, A minor, no key change. Solo cello carries a clear legato melody in its high register, rising slowly; low strings answer the gaps with sustained notes, pulsing piano eighth notes keep a slow pulse. Soft, quiet, no drums. Close-mic strings, dry room. For a feared boss freed after thirteen years, his men still bowing."
         },
         {
-          "name": "M02_决心",
-          "from": "△迭戈看了一眼那部手机，抬手，把那部手机推回卡洛斯怀里。",
+          "name": "M02_散尽寻女",
+          "from": "迭戈（Diego）：散了。",
           "to": "△卡点：迭戈走下台阶，一个人走进雨里。",
-          "duration": 26,
+          "duration": 23,
           "level": 6,
           "pov": "迭戈（主角）",
-          "pov_evidence": "迭戈（Diego）：去看我女儿。",
-          "basis": "3 决心；没换场，迭戈推回手机、宣布散伙、说要去看女儿，情绪由威势反转为放下一切的决心，是本集最高点，定为主峰；台词短、以动作收尾，取区间中段。偏好：主角 × 决心 × level 6 → trap",
-          "prompt": "TrackType: Music. Electric guitar melody, trap, resolute, no vocals, 100 BPM, A minor, no key change. Electric guitar carries a clear soaring melody throughout, sustained, upper register, climbing; nylon-string guitar strums and full strings, hard-hitting trap drums, 808s, güira, crashing cymbals. Fortissimo, full band, hits full intensity within the first 4 bars. Punchy dry mix. For a man giving up an empire to find his daughter."
+          "pov_evidence": "迭戈（Diego）（平静）：车，各回各家。人，各回各家。从今天起，银锚会，没有叫迭戈的老大。",
+          "basis": "3 决心；没换场，情绪反转：众人等老大回归，迭戈却当场解散银锚会、只说「去看我女儿」，一个人走进雨里，是下定决心；卡洛斯愣住、众人抬头是放大器；本集主峰；短句、连续动作取上三分之一 BPM；与 M01 换远关系调。偏好：主角 × 决心 × level 6 → trap",
+          "prompt": "TrackType: Music. Electric guitar melody, trap, resolute, no vocals, 112 BPM, F minor, no key change. Electric guitar carries a clear rising anthemic melody in the upper register; nylon-string guitar answers each phrase, hard-hitting drums and 808s with crashing cymbals. Fortissimo, full band, hits full intensity within the first 4 bars. Punchy modern mix, tight 808s. For a man giving up his empire for the daughter he never met."
         }
       ]
     }
@@ -121,5 +121,9 @@ Diego： It's over.
 | 6 | 每条 `prompt` 不超过 70 个英文词 |
 | 7 | 每条有 `pov`、`pov_evidence` |
 | 8 | SA3 不写 `negative`，ElevenLabs 的 `negative` 只有 `lyrics`；条目不单独写；palette 有 `Preferred` |
+| 9 | `basis` 开头是「判定表编号 戏剧作用」，BPM 在该戏剧作用的区间内 |
+| 10 | 相邻两条换调；判定表第 3、5 条用远关系调，第 4 条用近关系调 |
+| 11 | `pov` 写了类型（主角 / 配角 / 反派 / 被针对的人 / 双人 / 过去的自己） |
+| 12 | 每条有偏好推导（`偏好：视角 × 情绪 × level → 曲风`） |
 
 另外，缺字段或 JSON 格式错误也会报错。切分对不对、情绪和乐器选得好不好，由 AI 按 `SKILL.md` 判断，脚本不查。

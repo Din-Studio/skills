@@ -2,7 +2,7 @@
 name: drama-bgm
 description: 短剧生产流程中的 BGM 规划环节。一次输入整部编剧稿（一集或多集），逐场判断情绪视角、情绪和浓度，按情绪切分音乐段、估算每段时长，为每条写 AI 音乐模型提示词（Stable Audio 3 或 ElevenLabs Music），一次输出全部集的 plan.json。在为短剧规划背景音乐、写音乐生成提示词时使用。不负责音效/拟音、生成音频文件、压制、对时、衔接与转场、音量调整、带歌词的歌曲。
 metadata:
-  version: "9.17"
+  version: "9.18"
 ---
 
 # 短剧 BGM
@@ -46,16 +46,21 @@ metadata:
 
 **每条的偏好**：每条按「情绪 → 视角 → 强度」三步，从本剧偏好曲风推出这一条的曲风、主奏和律动，写进提示词。
 
-第一步，情绪定曲风家族，优先用本剧偏好曲风在这个家族里的变体，保住全剧的声音身份；偏好曲风没有贴这个情绪的变体时，才用家族里的通用曲风。变体也写真实曲风标签：
+第一步，情绪定曲风家族。先按第 4 节定这条的戏剧作用，查下表：情绪词从这一行选，BPM 取这一行的区间；曲风优先用本剧偏好曲风在这一行的变体，保住全剧的声音身份，偏好曲风在这一行没有贴切的变体时才用通用曲风。变体也写真实曲风标签。
 
-| 情绪 | 家族特征 | 变体举例（偏好 `dance-pop` / `trap` / `orchestral film score`） | 通用曲风 |
-|---|---|---|---|
-| 悲恸、亲密、回忆 | 慢、原声、长线旋律 | `pop ballad` / `R&B ballad` / `orchestral film score`（solo piano） | `pop ballad` |
-| 温情、甜 | 明亮、原声、轻律动 | `acoustic pop` / `R&B` / `orchestral pop` | `acoustic pop` |
-| 讽刺、俏皮、受辱（爽剧） | 跳音、拨弦、小调律动 | `quirky pop` / `hip-hop` / `comedy film score` | `quirky pop` |
-| 紧张、悬念、威胁 | 脉冲、留空间 | `dark pop` / `dark trap` / `suspense film score` | `dark pop` |
-| 决心、推进 | 稳拍、渐强 | `pop rock` / `trap` / `orchestral film score` | `pop rock` |
-| 燃、反击、释放 | 满编制、强拍、明亮主旋律 | `dance-pop anthem` / `hard-hitting trap` / `epic orchestral` | `pop anthem` |
+| 戏剧作用 | 包括 | 情绪词 | BPM | 家族特征 | 变体（偏好 `dance-pop` / `trap` / `orchestral film score`） | 通用曲风 |
+|---|---|---|---|---|---|---|
+| 紧张 | 恐惧、威胁、被逼近、逃命 | `tense`、`dread`、`uneasy` | 70–100 | 小调、持续脉冲、留空间 | `dark pop` / `dark trap` / `suspense film score` | `dark pop` |
+| 讽刺（只用于爽剧） | 受辱、被嘲笑、憋着劲 | `mischievous`、`wry`、`sly` | 85–110 | 跳音、拨弦、俏皮的小调律动 | `quirky pop` / `hip-hop` / `comedy film score` | `quirky pop` |
+| 揭示 | 真相、身份、威势亮相、冷峻疏离 | `solemn`、`ominous`、`cold` | 70–100 | 慢、长音铺底、低音托底，旋律在中高音区缓缓展开，不靠脉冲 | `dark pop` / `dark trap` / `orchestral film score` | `orchestral film score` |
+| 推进 | 行动、赶路、筹划、追查 | `driving`、`urgent`、`focused` | 85–120 | 稳拍、八分音符固定音型 | `pop rock` / `trap` / `orchestral film score` | `pop rock` |
+| 决心 | 下定决心、愤怒转为行动、隐忍蓄力 | `resolute`、`determined`、`defiant` | 85–120 | 上行旋律、稳拍、逐步加层 | `pop rock` / `trap` / `orchestral film score` | `pop rock` |
+| 释放 | 燃、反击、打脸、胜利 | `triumphant`、`exhilarated`、`fierce` | 120–150 | 满编制、强拍、明亮主旋律 | `dance-pop anthem` / `hard-hitting trap` / `epic orchestral` | `pop anthem` |
+| 亲密 | 温情、甜、不舍、信任 | `tender`、`warm`、`hopeful` | 60–80 | 明亮、原声、轻律动 | `acoustic pop` / `R&B` / `orchestral pop` | `acoustic pop` |
+| 悲恸 | 失去、死别、绝望 | `grieving`、`heartbroken`、`desolate` | 60–80 | 慢、下行长线旋律、句间留白 | `pop ballad` / `R&B ballad` / `orchestral film score` | `pop ballad` |
+| 回忆 | 闪回、怀念 | `nostalgic`、`wistful` | 60–80 | 编制减半、更暖更旧的质感 | `pop ballad` / `R&B ballad` / `orchestral film score` | `piano ballad` |
+
+表里没有的情绪归到最接近的一行，`basis` 写明归到哪一行：愤怒要行动时归决心，被压着发不出来时归紧张；冷漠、疏离归揭示。
 
 第二步，视角定音色和角度，是谁的声音：
 
@@ -63,7 +68,7 @@ metadata:
 |---|---|
 | 主角 | 直接用第一步的变体；主奏用明亮、像人声的中高音乐器（钢琴、小提琴、合成 lead、电吉他、尼龙弦吉他） |
 | 配角 | 同一家族的轻量、原声写法；主奏换和前后主角条不同的乐器族 |
-| 反派（三项条件成立） | 同一家族的暗面：小调、低音合成器或低音弦乐托底、更慢更重的律动，情绪词用 `menacing`、`sardonic`、`bitter` |
+| 反派（三项条件成立） | 同一家族的暗面：小调、低音合成器或低音弦乐托底、更慢更重的律动，情绪词可以用 `menacing`、`sardonic`、`bitter`，不受第一步那一行限制 |
 | 被针对的人（反派施压，视角归他） | 紧张家族，写被逼近的脉冲，不写反派的得意 |
 | 双人 | 两件旋律乐器一问一答（`call and response`），写两人之间的张力 |
 | 过去的自己、回忆 | 同一家族的回忆写法：编制减半、更暖更旧的质感（`warm tape saturation`、`soft felt piano`） |
@@ -78,7 +83,7 @@ metadata:
 
 | 基调 | 音乐性格 |
 |---|---|
-| 爽剧 / 喜剧 | 受辱、被欺负写成带讽刺感的紧张（拨弦、跳音、俏皮的小调律动），不写悲情；反击、打脸写成带劲的爽（流行 anthem、摇滚、trap 或管弦推进，明亮主旋律），不写皇家凯旋 |
+| 爽剧 / 喜剧 | 受辱、被欺负按情绪家族表的「讽刺」写（拨弦、跳音、俏皮的小调律动），不写悲情；反击、打脸写成带劲的爽（流行 anthem、摇滚、trap 或管弦推进，明亮主旋律），不写皇家凯旋 |
 | 严肃 | 按第 4 节的情绪直接写，悲就悲、燃就燃 |
 
 它只是选乐器的范围，不拼进提示词；每条只写自己用到的乐器。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
@@ -127,7 +132,7 @@ metadata:
 - 只有环境描写、没有人物的段：跟接下来出场的人的视角；它在场尾时，跟前一段的视角。
 
 反例：
-- 跟做事的人走：颚颌掰断麦克斯的鹿角，配颚颌的凶狠。应是第 1 步：「地窖里尼诺的眼泪唰地下来」→ 尼诺的恐惧。
+- 跟做事的人走：颚颌掰断麦克斯的鹿角，配颚颌的凶狠。应按第 3 步数反应：「地窖里尼诺的眼泪唰地下来」→ 尼诺的恐惧。
 - 跟镜头走：一段里切到路人尖叫一行，就把这段改成惊慌。路人是放大器，视角不变。
 - 跟反派走：反派密谋除掉主角，配阴谋得逞的得意。应归被针对的主角：威胁逼近的不安。
 
@@ -152,7 +157,7 @@ metadata:
 
 ## 4. 每条的音乐设定
 
-**戏剧作用**：从「紧张、揭示、推进、亲密、悲恸、回忆、释放、决心」里选一个，写进 `basis`。这条的情绪词、BPM 区间都按它定。按视角人物此刻的处境和剧本写的反应判断，不按事件类型套：临终戏里女儿写的是冷眼旁观，就是疏离、克制，不是悲恸；同样是追逐，主角被动逃命、孤立无援时是紧张或推进；主角主动出击、反击得手时是释放。
+**戏剧作用**：从第 1 节情绪家族表的九行里选一个（讽刺只用于爽剧），写在 `basis` 的判定表编号后面（`3 决心；…`）。这条的情绪词、BPM 区间、曲风家族都按它定。按视角人物此刻的处境和剧本写的反应判断，不按事件类型套：临终戏里女儿写的是冷眼旁观，就是疏离、克制，不是悲恸；同样是追逐，主角被动逃命、孤立无援时是紧张或推进；主角主动出击、反击得手时是释放。
 
 **情绪直给**：每条的情绪一听就懂，悲就悲、燃就燃，不含蓄、不反讽、不做反差配乐。
 
@@ -182,14 +187,7 @@ metadata:
 
 **不重复**：每条音乐都要和本集其他条听起来不同，不写贯穿全集的固定动机或主题。相邻两条的主奏乐器、调、BPM 至少换两项；同一集里不出现主奏乐器、调、BPM 三项都相同的两条。
 
-**BPM**：先按戏剧作用取区间，再看这一条的剧本写法：短句、连续动作、短促台词取区间上三分之一；长描写、长台词、停顿凝视取下三分之一；其余取中段。
-
-| 戏剧作用 | BPM |
-|---|---|
-| 悲恸、亲密、回忆 | 60–80 |
-| 紧张、揭示 | 70–100 |
-| 决心、推进 | 85–120 |
-| 释放 | 120–150 |
+**BPM**：区间按第 1 节情绪家族表那一行取，再看这一条的剧本写法：短句、连续动作、短促台词取区间上三分之一；长描写、长台词、停顿凝视取下三分之一；其余取中段。
 
 ## 5. 强度档
 
@@ -227,7 +225,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 不写负面提示词，集和条目都不写 `negative`：SA3 不生成能听清的人声和歌词，偶尔出的人声质感由正文里的 `no vocals` 压住。
 
 情绪：
-- 靠乐器和编配表达，不堆形容词。悲伤：`solo cello`、`descending melodic lines`、`long pauses between phrases`；恐惧：`low drone`、`ostinato`、`no release`；紧迫：`driving synth arpeggio`、`trap hi-hats`、`constant forward momentum`；坚定：`rising synth lead`、`steady four-on-the-floor kick`。
+- 靠乐器和编配表达，不堆形容词。悲伤：`solo cello`、`descending melodic lines`、`long pauses between phrases`；恐惧：`low cello ostinato`、`no release`；紧迫：`driving synth arpeggio`、`trap hi-hats`、`constant forward momentum`；坚定：`rising synth lead`、`steady four-on-the-floor kick`。
 - 不裸用 `epic`、`dark`、`cinematic`、`trailer`、`riser`、`impact`，要用就写清乐器、编制、质感（`low cello drone with muted horns`）。
 - `For …` 写第 4 节的潜台词，不写动作：`For a mother's love as she sacrifices herself to save her son`。
 - 不写音效、艺术家、乐队、影视原声名。
@@ -235,17 +233,19 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 力度，和 `level` 一致：
 - level 0–2：`soft`、`gentle`、一两件乐器，旋律仍清楚；不写 `pianissimo`、`sparse`；非 `bed` 条可以有轻打击（`soft frame drum`）。
 - level 3–5：`mezzo-forte`，鼓或打击层从第一小节就在。
-- 只有两种条写 `no drums`：`bed` 条，和主峰前那条（写 `quiet, no drums`）。
+- 只有两种条写 `no drums`：`bed` 条，和主峰前那条（写 `quiet, no drums`）。这两种条的律动由非打击乐器带（`pulsing piano eighth notes`、`plucked guitar ostinato`、`spiccato strings`），曲风照写家族变体，七项里的律动照写。
 - 只有主峰条能写 `fortissimo`、`full band`、`full orchestra`。
 - 主峰条必须高昂，是这条情绪的顶点：写 `fortissimo`、满编制和爆发点（`hits full intensity within the first 4 bars`）；不写 `restrained`、`subtle`、`sparse`、`never peaks`。编制服从情绪：
-  - 燃、反击、释放：流行、摇滚、trap 写 `full band`、`soaring synth lead` 或 `distorted guitar riff`、`hard-hitting drums and 808s`；管弦写 `full orchestra`、`brass melody`、`taiko and timpani`；都加 `crashing cymbals`。
-  - 悲恸、亲密：`piano and cello over full strings` 或 `over wide sustained pads`、`melody an octave up`、`slow heavy kick` 或 `timpani`、`a cymbal swell at the climax`，不用 trap 鼓组和合成 lead 主旋律。
+  - 释放、决心、推进、紧张、讽刺：流行、摇滚、trap 写 `full band`、`soaring synth lead` 或 `distorted guitar riff`、`hard-hitting drums and 808s`；管弦写 `full orchestra`、`brass melody`、`taiko and timpani`；都加 `crashing cymbals`。决心、推进的主旋律写上行（`rising anthemic melody`）；紧张写 `pounding pulse`、`low brass stabs`。
+  - 揭示：同样满编制，旋律改长音（`broad sustained melody`），鼓写 `slow heavy hits`。
+  - 悲恸、亲密、回忆：`piano and cello over full strings` 或 `over wide sustained pads`、`melody an octave up`、`slow heavy kick` 或 `timpani`、`a cymbal swell at the climax`，不用 trap 鼓组和合成 lead 主旋律。
 
 调、弧线：
 - 相邻两条换调，按两条情绪的关系判断：
   - 同一情绪升级、或情绪相近（紧张 → 推进、悲恸 → 回忆）：近关系调，即关系大小调或上下五度（A minor ↔ C major / D minor / E minor）。
   - 情绪方向反转（悲 ↔ 燃、恐惧 ↔ 决心、压迫 ↔ 释放）或时间跳跃：远关系调，即三度关系或同主音大小调互换（A minor ↔ C# minor / F minor / A major）。
   - 拿不准时按观众听感判断：想让人觉得「接着发展」用近关系，想让人觉得「变天了」用远关系。
+  - 和判定表对应：第 3、5 条用远关系；第 4 条（含超过 45 秒的拆条）用近关系；第 1 条按上面的情绪关系判断。相邻两条不能同调。
 - 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full band`（管弦写 `full orchestra`）。同一条又是主峰前那条时，只写 `slowly tightening`，不写 build。
 - 集尾那条有钩子时写 `ends unresolved on a suspended chord, left hanging`。
 
@@ -278,7 +278,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 
 ## 9. 输出前核对
 
-不满足就改 plan，再核对一遍。能执行脚本时运行 `python3 scripts/check.py plan.json`，它逐集检查第 5 节四条强度规则、提示词词数和视角字段，退出码非 0 就按输出改：
+不满足就改 plan，再核对一遍。能执行脚本时运行 `python3 scripts/check.py plan.json`，它逐集检查第 5 节四条强度规则、提示词词数、视角字段、BPM 区间和相邻换调的远近，退出码非 0 就按输出改：
 
 - 每集都有一项 `episodes`，每集一个主峰。
 - 每条有 `pov` 和 `pov_evidence`；反派作视角时三项条件都在剧本里找得到；群像、路人没有单独作视角。
@@ -298,8 +298,8 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
       "episode": "第1集",
       "palette": "Western dark fantasy, serious. Preferred: orchestral film score. Genres: orchestral film score, epic orchestral, pop ballad. Tin whistle, celtic harp, piano, cello, strings, low brass; warm concert hall reverb.",
       "cues": [
-        {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "to": "颚颌（举着那截断角）：地契。在哪？", "duration": 38, "level": 2, "bed": true, "pov": "尼诺（主角）", "pov_evidence": "▲地窖里尼诺的眼泪唰地下来。他咬住自己的手，没出声。", "basis": "0 紧张；开场。偏好：主角 × 恐惧 × level 2 → suspense film score", "prompt": "TrackType: Music. ..."},
-        {"name": "M02_悲恸", "from": "▲麦克斯满脸是汗", "to": "▲尼诺抹了把眼泪把怀表和租约塞进怀里", "duration": 20, "level": 6, "pov": "尼诺（主角）", "pov_evidence": "▲尼诺从木板缝里看见火光。他捂住嘴，浑身发抖。", "basis": "3 悲恸；梅拉撞刀，情绪反转。偏好：主角 × 悲恸 × level 6 → epic orchestral", "prompt": "..."}
+        {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "to": "颚颌（举着那截断角）：地契。在哪？", "duration": 38, "level": 2, "bed": true, "pov": "尼诺（主角）", "pov_evidence": "▲地窖里尼诺的眼泪唰地下来。他咬住自己的手，没出声。", "basis": "0 紧张；开场。偏好：主角 × 紧张 × level 2 → suspense film score", "prompt": "TrackType: Music. ..."},
+        {"name": "M02_悲恸", "from": "▲麦克斯满脸是汗", "to": "▲尼诺抹了把眼泪把怀表和租约塞进怀里", "duration": 20, "level": 6, "pov": "尼诺（主角）", "pov_evidence": "▲尼诺从木板缝里看见火光。他捂住嘴，浑身发抖。", "basis": "3 悲恸；梅拉撞刀，情绪反转。偏好：主角 × 悲恸 × level 6 → orchestral film score", "prompt": "..."}
       ]
     }
   ]
@@ -309,7 +309,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 - `name`：编号 + 情绪（`M01_恐惧压迫`），每集从 M01 起编，改版不重新编号；在两条之间插入新条时用 `M02a_…`。
 - `from` / `to`：这条覆盖的第一句和最后一句剧本原句，摘到能唯一定位即可。相邻两条首尾相接，不重叠、不留空。
 - `duration`：按第 2 节估的秒数，取整。
-- `pov`：视角人物 + 类型（主角 / 配角 / 反派 / 双人 / 过去的自己），双人写两个名字。
-- `pov_evidence`：第 3 节判出视角的那一步所依据的剧本原句，原样摘录；判到第 5 步时写「无明写视角，归主角」。
+- `pov`：视角人物 + 类型（主角 / 配角 / 反派 / 被针对的人 / 双人 / 过去的自己），双人写两个名字。
+- `pov_evidence`：第 3 节判出视角的那一步所依据的剧本原句，原样摘录：第 1 步摘主观视角描写，第 2 步摘处境变化的那句，第 3 步摘反应描写（群像反应也算）；不摘人物出场、外貌、环境描写。判到第 5 步时写「无明写视角，归主角」。
 - `basis`：判定表编号 + 戏剧作用 + 理由，末尾写偏好推导。
 - `negative`：SA3 不写；ElevenLabs 写 `["lyrics"]`。
