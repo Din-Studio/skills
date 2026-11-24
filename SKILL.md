@@ -17,7 +17,16 @@ description: |
 
 ## 1. 全集设定
 
-**底色 `palette`**：由本集剧本的时代、地域、题材定可用的乐器范围和录音空间。它只是选乐器的范围，不拼进提示词；每条只写自己用到的乐器。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
+**底色 `palette`**：先定基调，再按时代、地域、题材定可用的乐器范围和录音空间。
+
+基调看剧本的写法：有夸张反转、搞笑道具或台词、宠物吐槽、打脸爽点的是**爽剧 / 喜剧**；以生死、仇恨、牺牲推动的是**严肃**。两类可以混在同一题材里（奇幻也可以是爽剧），基调决定音乐性格，题材只决定乐器色彩：
+
+| 基调 | 音乐性格 |
+|---|---|
+| 爽剧 / 喜剧 | 受辱、被欺负写成带讽刺感的紧张（拨弦、木管跳音、低音单簧管、俏皮的小调），不写悲情；反击、打脸写成俏皮带劲的爽（明亮跳音弦乐、铜管短促重音、轻快打击，可以混现代节拍），不写皇家凯旋 |
+| 严肃 | 按第 4 节的情绪直接写，悲就悲、燃就燃 |
+
+它只是选乐器的范围，不拼进提示词；每条只写自己用到的乐器。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
 
 | 剧本世界 | 底色 |
 |---|---|
@@ -119,9 +128,13 @@ description: |
 
 英文，顺序固定：
 ```
-TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <唯一主奏乐器 + 演奏法 + 音区 + 旋律走向>, <伴奏 + 节奏层与律动>. <力度>. <制作质感>. <弧线>. For <一句潜台词>.
+TrackType: Music. <主奏乐器> melody, <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <主奏乐器 + 演奏法 + 音区 + 旋律走向>, <最多两件伴奏 + 节奏层>. <力度>. <制作质感>. <弧线>. For <一句潜台词>.
 ```
-提示词自成一体，不拼接任何共用的段落。主奏和伴奏只写这条用到的乐器，从 `palette` 的范围里选。
+提示词自成一体，不拼接任何共用的段落，全条不超过 70 个英文词。主奏乐器写两次：开头一次，主奏句里一次。伴奏最多两件加一个节奏层，都从 `palette` 的范围里选。
+
+SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成默认的氛围钢琴或长音铺底：
+- 主奏优先用 SA3 擅长的音色：钢琴、大提琴、小提琴、长笛、竖琴、单簧管、拨弦弦乐、弦乐组、铜管；不用 `muted violin`、`breathy clarinet` 这类加了特殊处理的说法。
+- 每条都写 `clear melody`，包括轻的条和垫底条。不写 `leaving room for dialogue`、`ambient`、`drone` 作主体。
 
 每条必须写到八项：
 
@@ -141,9 +154,9 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 - 不写音效、艺术家、乐队、影视原声名。
 
 力度，和 `level` 一致：
-- level 0–2：`pianissimo`、`sparse`、一两件乐器；非 `bed` 条可以有轻打击（`soft frame drum`）。
+- level 0–2：`soft`、`gentle`、一两件乐器，旋律仍清楚；不写 `pianissimo`、`sparse`；非 `bed` 条可以有轻打击（`soft frame drum`）。
 - level 3–5：`mezzo-forte`，鼓或打击层从第一小节就在。
-- 只有两种条写 `no drums`：`bed` 条，和主峰前那条（写 `held back, quiet, no drums`）。
+- 只有两种条写 `no drums`：`bed` 条，和主峰前那条（写 `quiet, no drums`）。
 - 只有主峰条能写 `fortissimo`、`full orchestra`。
 - 主峰条必须高昂，是这条情绪的顶点：写 `fortissimo`、满编制和爆发点（`hits full intensity within the first 4 bars`）；不写 `restrained`、`subtle`、`sparse`、`never peaks`；该条 `negative` 不放 `sudden changes`。编制服从情绪：
   - 燃、反击、释放：`full orchestra`、`soaring brass melody`、`thundering taiko and timpani`、`crashing cymbals`。
@@ -154,7 +167,7 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
   - 同一情绪升级、或情绪相近（紧张 → 推进、悲恸 → 回忆）：近关系调，即关系大小调或上下五度（A minor ↔ C major / D minor / E minor）。
   - 情绪方向反转（悲 ↔ 燃、恐惧 ↔ 决心、压迫 ↔ 释放）或时间跳跃：远关系调，即三度关系或同主音大小调互换（A minor ↔ C# minor / F minor / A major）。
   - 拿不准时按观众听感判断：想让人觉得「接着发展」用近关系，想让人觉得「变天了」用远关系。
-- 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full orchestra`。同一条又是主峰前那条时，`held back` 优先：只写 `slowly tightening`，不写 build。
+- 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full orchestra`。同一条又是主峰前那条时，只写 `slowly tightening`，不写 build。
 - 集尾那条有钩子时写 `ends unresolved on a suspended chord, left hanging`。
 
 反例：
