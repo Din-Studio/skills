@@ -13,13 +13,11 @@ description: |
 
 输出：只输出 plan.json 的 JSON 本身，不加代码围栏、不加说明。
 
-按第 1–6 节的顺序做。底色、动机、戏剧作用、潜台词、垫底/主导，每项都要能指出剧本依据。
+按第 1–6 节的顺序做。底色、戏剧作用、潜台词、垫底/主导，每项都要能指出剧本依据。
 
 ## 1. 全集设定
 
-有本剧前几集的 plan.json 时，`palette` 和已有的 `motifs` 原样沿用，不改。
-
-**底色 `palette`**：由时代、地域、题材定本剧可用的乐器范围和录音空间。它只是选乐器的范围，不拼进提示词；每条只写自己用到的乐器。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
+**底色 `palette`**：由本集剧本的时代、地域、题材定可用的乐器范围和录音空间。它只是选乐器的范围，不拼进提示词；每条只写自己用到的乐器。`palette` 里不放打击乐，鼓和打击层在每条提示词里按 level 写。
 
 | 剧本世界 | 底色 |
 |---|---|
@@ -30,11 +28,6 @@ description: |
 | 科幻 / 机甲 | 管弦 + 合成器混合，宽声场 |
 
 表里没有的题材，按最接近的一行推导。
-
-**动机 `motifs`**：
-- 主角一个 4–8 音的简单动机，写明承载乐器和旋律走向，如 `simple five-note rising motif on tin whistle`。
-- 反复出场的关键人物或关系可以各有一个动机。只给本集当过情绪主体的人物或关系定；新角色在后面某集成为情绪主体时，再在 `motifs` 里新增。一集内用到的动机不超过两个。
-- 每条都要出现动机，用这条情绪主体对应的那个；按情绪变处理，可以换承载乐器（按第 4 节乐器族表选这条情绪对应的乐器）：如悲伤放慢、转小调、交给大提琴；燃时交给铜管、放大。
 
 ## 2. 估时长
 
@@ -100,7 +93,7 @@ description: |
 
 **旋律放中高音区**：主奏走中高音区（锡口哨、小提琴、高把位大提琴、竖琴、钢琴中高音），低音只铺长音，不写律动型低音音型（如反复两个音的低音提琴）。手机外放放不出低频，低音区旋律也会和男声对白挤在一起。
 
-**不重复**：每条音乐都要和本集、本剧其他条听起来不同。相邻两条的主奏乐器、调、BPM 至少换两项；同一集里不出现主奏乐器、调、BPM 三项都相同的两条。
+**不重复**：每条音乐都要和本集其他条听起来不同，不写贯穿全集的固定动机或主题。相邻两条的主奏乐器、调、BPM 至少换两项；同一集里不出现主奏乐器、调、BPM 三项都相同的两条。
 
 **BPM**：先按戏剧作用取区间，再看这一条的剧本写法：短句、连续动作、短促台词取区间上三分之一；长描写、长台词、停顿凝视取下三分之一；其余取中段。
 
@@ -126,7 +119,7 @@ description: |
 
 英文，顺序固定：
 ```
-TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <唯一主奏乐器 + 演奏法 + 音区 + 动机>, <伴奏 + 节奏层与律动>. <力度>. <制作质感>. <弧线>. For <一句潜台词>.
+TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <唯一主奏乐器 + 演奏法 + 音区 + 旋律走向>, <伴奏 + 节奏层与律动>. <力度>. <制作质感>. <弧线>. For <一句潜台词>.
 ```
 提示词自成一体，不拼接任何共用的段落。主奏和伴奏只写这条用到的乐器，从 `palette` 的范围里选。
 
@@ -174,7 +167,7 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 ## 7. 提示词（ElevenLabs Music v2.5）
 
 用 ElevenLabs 时，条目写 `styles`（数组，6–10 个标签）和 `text`，不写 `prompt`；全局和条目的 `negative` 都写成数组；不写 `palette` 字段，底色放进每条 `styles`。
-- `styles` 管整体：曲风、情绪、BPM、调式、`instrumental`、主奏乐器、录音质感。`text` 写时间顺序（`Start with just … then bring in …`）、动机、力度和潜台词（`For …`）。两者不重复。
+- `styles` 管整体：曲风、情绪、BPM、调式、`instrumental`、主奏乐器、录音质感。`text` 写时间顺序（`Start with just … then bring in …`）、旋律走向、力度和潜台词（`For …`）。两者不重复。
 - 乐器带性格：`breathy tin whistle`、`close-mic cello with audible bow`。
 - 排除项可以多写，放 `negative`。
 - 第 5、6 节的力度、主峰、换调、弧线规则同样适用。
@@ -189,8 +182,7 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 | 不够燃 / 高潮平 | 加 5–10 BPM 或加节奏层，再加满编制；确认是 level 6、前一条 ≤ 2 |
 | 太满 / 抢台词 | 去掉一层，主奏改长音，按垫底重写 |
 | 太俗 / 像预告片 | 删 `epic`、`cinematic`，换成具体乐器和质感 |
-| 和剧不搭 | 重新推导 `palette`，本剧所有集同步更换 |
-| 像好几首歌 | 乐器都从同一 `palette` 范围里选，并带上动机 |
+| 和剧不搭 | 重新推导 `palette` |
 | 没起伏 | 按第 5 节重排 level，核对力度词 |
 
 ## 9. 输出前核对
@@ -200,16 +192,15 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 - 每条 `duration` 在 10–45 秒内（集尾钩子可短于 10 秒）、一个情绪词，`basis` 对得上判定表条目，有 `from` 和 `to`。
 - 四条强度规则全部满足，`bed` 条 level ≤ 2。
 - 力度和 `level` 一致，只有主峰条满编制、有爆发点，编制服从情绪；`no drums` 只出现在 `bed` 条和主峰前那条。
-- 每条一件主奏、在中高音区、八项写全、带动机，没有裸用 `epic` / `dark` / `cinematic`。
+- 每条一件主奏、在中高音区、八项写全，没有裸用 `epic` / `dark` / `cinematic`。
 - 不重复：相邻两条主奏、调、BPM 至少换两项；同集没有三项全同的两条。
-- BPM 在戏剧作用对应的区间内；相邻两条换了调，远近和情绪关系对得上；`palette` 和已有 `motifs` 与本剧前几集一致。
+- BPM 在戏剧作用对应的区间内；相邻两条换了调，远近和情绪关系对得上。
 
 ## plan.json
 
 ```json
 {
   "palette": "Acoustic orchestral instruments with folk colour: tin whistle, celtic harp, double bass, close-mic low strings, warm concert hall reverb, fantasy film underscore.",
-  "motifs": {"尼诺": "simple five-note rising motif on tin whistle", "母子": "gentle three-note lullaby figure on celtic harp"},
   "negative": "vocals, wordless vocals, choir, synthesizer, electronic drums, sudden changes",
   "cues": [
     {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "to": "颚颌（举着那截断角）：地契。在哪？", "duration": 38, "level": 2, "bed": true, "basis": "0 紧张；开场", "prompt": "TrackType: Music. ..."},
