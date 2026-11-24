@@ -2,7 +2,7 @@
 name: drama-bgm
 description: 短剧生产流程中的 BGM 规划环节。一次输入整部编剧稿（一集或多集），逐场判断情绪视角、情绪和浓度，按情绪切分音乐段、估算每段时长，为每条写 AI 音乐模型提示词（Stable Audio 3 或 ElevenLabs Music），一次输出全部集的 plan.json。在为短剧规划背景音乐、写音乐生成提示词时使用。不负责音效/拟音、生成音频文件、压制、对时、衔接与转场、音量调整、带歌词的歌曲。
 metadata:
-  version: "9.16"
+  version: "9.17"
 ---
 
 # 短剧 BGM
@@ -29,7 +29,7 @@ metadata:
 
 **曲风**：古典、交响、流行、电子、摇滚、民谣、爵士都可以用，不预设，按下面的偏好框架推出哪种最贴。曲风写流媒体平台上真实存在的曲风标签（`orchestral film score`、`pop ballad`、`dark pop`、`reggaeton`、`Latin pop`、`pop rock`），不写自造的组合词（`modern fantasy pop`、`Latin urban score`）；SA3 认得真实标签，认不得组合词。
 
-只用偏好正向引导模型，不做禁用：不列禁用曲风，`negative` 只写 `lyrics`。想避开的风格，靠把想要的曲风、乐器、律动写具体来避开。
+只用偏好正向引导模型，不做禁用：不列禁用曲风，也不写负面提示词（ElevenLabs 例外，见第 7 节）。想避开的风格，靠把想要的曲风、乐器、律动写具体来避开。
 
 **本剧偏好曲风**（每部剧定一次）：输入给了就用；没给就推断 1–2 个，作为这部剧的声音身份。
 
@@ -224,7 +224,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 6. 编配关系：`low strings answer the gaps in the melody`
 7. 制作质感，和曲风一致：管弦写 `warm concert hall reverb`、`close-mic strings`；流行、电子写 `punchy modern mix`、`sidechained pads`、`tight 808s`；原声写 `intimate close-mic`、`dry room`
 
-负面提示词只有一项：每集的 `negative` 固定写 `lyrics`（不要歌词），不加其他词，条目里不写 `negative`。
+不写负面提示词，集和条目都不写 `negative`：SA3 不生成能听清的人声和歌词，偶尔出的人声质感由正文里的 `no vocals` 压住。
 
 情绪：
 - 靠乐器和编配表达，不堆形容词。悲伤：`solo cello`、`descending melodic lines`、`long pauses between phrases`；恐惧：`low drone`、`ostinato`、`no release`；紧迫：`driving synth arpeggio`、`trap hi-hats`、`constant forward momentum`；坚定：`rising synth lead`、`steady four-on-the-floor kick`。
@@ -258,7 +258,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 
 ## 7. 提示词（ElevenLabs Music v2.5）
 
-用 ElevenLabs 时，条目写 `styles`（数组，6–10 个标签）和 `text`，不写 `prompt`；`negative` 写成数组 `["lyrics"]`，ElevenLabs 没有负面参数，调用方把它拼进提示词末尾（`No lyrics.`）；不写 `palette` 字段，底色放进每条 `styles`。
+用 ElevenLabs 时，条目写 `styles`（数组，6–10 个标签）和 `text`，不写 `prompt`；ElevenLabs 会唱歌，每集写 `negative`: `["lyrics"]`，它没有负面参数，调用方把它拼进提示词末尾（`No lyrics.`）；不写 `palette` 字段，底色放进每条 `styles`。
 - `styles` 管整体：曲风、情绪、BPM、调式、`instrumental`、主奏乐器、录音质感。`text` 写时间顺序（`Start with just … then bring in …`）、旋律走向、力度和潜台词（`For …`）。两者不重复。
 - 乐器带性格：`breathy tin whistle`、`close-mic cello with audible bow`。
 - 第 5、6 节的力度、主峰、换调、弧线规则同样适用。
@@ -285,7 +285,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 - 每条 `duration` 在 10–45 秒内（集尾钩子可短于 10 秒）、一个情绪词，`basis` 对得上判定表条目，有 `from` 和 `to`。
 - 四条强度规则全部满足，`bed` 条 level ≤ 2。
 - 力度和 `level` 一致，只有主峰条满编制、有爆发点，编制服从情绪；`no drums` 只出现在 `bed` 条和主峰前那条。
-- 每条一件主奏、在中高音区、七项写全，曲风是真实曲风标签、按「情绪 → 视角 → 强度」从偏好曲风推出、`basis` 写了推导，`negative` 只有 `lyrics`，没有裸用 `epic` / `dark` / `cinematic`。
+- 每条一件主奏、在中高音区、七项写全，曲风是真实曲风标签、按「情绪 → 视角 → 强度」从偏好曲风推出、`basis` 写了推导，SA3 不写 `negative`、ElevenLabs 的 `negative` 只有 `lyrics`，没有裸用 `epic` / `dark` / `cinematic`。
 - 不重复：相邻两条主奏、调、BPM 至少换两项；同集没有三项全同的两条。
 - BPM 在戏剧作用对应的区间内；相邻两条换了调，远近和情绪关系对得上。
 
@@ -297,7 +297,6 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
     {
       "episode": "第1集",
       "palette": "Western dark fantasy, serious. Preferred: orchestral film score. Genres: orchestral film score, epic orchestral, pop ballad. Tin whistle, celtic harp, piano, cello, strings, low brass; warm concert hall reverb.",
-      "negative": "lyrics",
       "cues": [
         {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "to": "颚颌（举着那截断角）：地契。在哪？", "duration": 38, "level": 2, "bed": true, "pov": "尼诺（主角）", "pov_evidence": "▲地窖里尼诺的眼泪唰地下来。他咬住自己的手，没出声。", "basis": "0 紧张；开场。偏好：主角 × 恐惧 × level 2 → suspense film score", "prompt": "TrackType: Music. ..."},
         {"name": "M02_悲恸", "from": "▲麦克斯满脸是汗", "to": "▲尼诺抹了把眼泪把怀表和租约塞进怀里", "duration": 20, "level": 6, "pov": "尼诺（主角）", "pov_evidence": "▲尼诺从木板缝里看见火光。他捂住嘴，浑身发抖。", "basis": "3 悲恸；梅拉撞刀，情绪反转。偏好：主角 × 悲恸 × level 6 → epic orchestral", "prompt": "..."}
@@ -313,4 +312,4 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 - `pov`：视角人物 + 类型（主角 / 配角 / 反派 / 双人 / 过去的自己），双人写两个名字。
 - `pov_evidence`：第 3 节判出视角的那一步所依据的剧本原句，原样摘录；判到第 5 步时写「无明写视角，归主角」。
 - `basis`：判定表编号 + 戏剧作用 + 理由，末尾写偏好推导。
-- `negative`：固定 `lyrics`。
+- `negative`：SA3 不写；ElevenLabs 写 `["lyrics"]`。

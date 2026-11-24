@@ -66,7 +66,6 @@ Diego： It's over.
     {
       "episode": "第 1 集 / Episodio 1",
       "palette": "Live-action realistic vertical short drama for South America; urban gangster revenge and protecting a daughter, serious. Preferred: trap, orchestral film score. Genres: trap, dark trap, suspense film score. Violin, piano, cello, low strings, electric guitar, low synth bass; nylon-string guitar, güira and bongos as South American colour; real-instrument texture, dry close-mic room.",
-      "negative": "lyrics",
       "cues": [
         {
           "name": "M01_威势揭示",
@@ -100,7 +99,7 @@ Diego： It's over.
 |---|---|---|
 | `episodes` / `episode` | 每集一项，集名取剧本原文 | 按集拆分 |
 | `palette` | 本剧偏好曲风（`Preferred`）、本集用到的曲风、乐器和录音空间，不进提示词 | 人工复核曲风 |
-| `negative` | 固定 `lyrics`，只排除歌词 | SA3 传 `negative_prompt`；ElevenLabs 拼进提示词末尾 |
+| `negative` | 只有 ElevenLabs 写，固定 `["lyrics"]`；SA3 不写（它不生成歌词） | ElevenLabs 拼进提示词末尾 `No lyrics.` |
 | `name` | 编号 + 情绪 | 文件命名 |
 | `from` / `to` | 这条覆盖的第一句、最后一句剧本原句 | 剪辑对到成片位置 |
 | `duration` | 按剧本估的秒数 | 决定生成多长 |
@@ -121,6 +120,6 @@ Diego： It's over.
 | 5 | `bed` 条 `level` 只能 0–2 |
 | 6 | 每条 `prompt` 不超过 70 个英文词 |
 | 7 | 每条有 `pov`、`pov_evidence` |
-| 8 | `negative` 只有 `lyrics`，条目不单独写；palette 有 `Preferred` |
+| 8 | SA3 不写 `negative`，ElevenLabs 的 `negative` 只有 `lyrics`；条目不单独写；palette 有 `Preferred` |
 
 另外，缺字段或 JSON 格式错误也会报错。切分对不对、情绪和乐器选得好不好，由 AI 按 `SKILL.md` 判断，脚本不查。

@@ -6,7 +6,7 @@
   2. 主峰前一条至少低 4 档
   3. 每集必须有且只有一个主峰（level 6）
   4. bed 条 duration 合计不超过全集一半；bed 条 level 只能 0–2
-  另查: 每条 prompt 不超过 70 个英文词；每条有 pov 和 pov_evidence；palette 有 Preferred；basis 有偏好推导；negative 只有 lyrics
+  另查: 每条 prompt 不超过 70 个英文词；每条有 pov 和 pov_evidence；palette 有 Preferred；basis 有偏好推导；SA3 不写 negative，ElevenLabs 的 negative 只有 lyrics
 有违规时逐条打印并以退出码 1 结束。
 """
 import json
@@ -28,8 +28,11 @@ def check(plan):
     if errs:
         return errs
     neg = plan.get("negative")
-    if neg not in ("lyrics", ["lyrics"]):
-        errs.append(f"negative 应只有 lyrics，现在是 {neg!r}")
+    if any("styles" in c for c in cues):
+        if neg not in ("lyrics", ["lyrics"]):
+            errs.append(f"ElevenLabs 的 negative 应只有 lyrics，现在是 {neg!r}")
+    elif neg is not None:
+        errs.append(f"SA3 不写 negative，现在是 {neg!r}")
     if "Preferred:" not in plan.get("palette", ""):
         errs.append("palette 缺 Preferred: 一句")
     errs += [f'{c["name"]} basis 缺偏好推导（偏好：视角 × 情绪 × level → 曲风）' for c in cues if "偏好：" not in c.get("basis", "")]
