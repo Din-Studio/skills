@@ -1,9 +1,9 @@
 ---
 name: drama-bgm
 description: |
-  拿到短剧剧本或分镜文本、要为一集规划 BGM 时使用：只读剧本，按情绪切分音乐段、估算每段时长、排响度档，为每条写 AI 音乐模型提示词（Stable Audio 3 或 ElevenLabs），输出 plan.json。
+  拿到短剧剧本或分镜文本、要为一集规划 BGM 时使用：只读剧本，按情绪切分音乐段、估算每段时长、排强度档，为每条写 AI 音乐模型提示词（Stable Audio 3 或 ElevenLabs），输出 plan.json。
   用户常这么说：「给这集配 BGM」「按剧本切一下音乐」「这段该配什么音乐」「写几条 BGM 提示词」「这里该不该换音乐」「BGM 不好听 / 高潮太平，改一改」。
-  不适用：音效/拟音、生成音频文件、把 BGM 压进视频或对齐镜头、带歌词的歌曲、单独做一首完整音乐作品。
+  不适用：音效/拟音、生成音频文件、压制、对时、衔接与转场、音量调整、带歌词的歌曲、单独做一首完整音乐作品。
 ---
 
 # 短剧 BGM
@@ -39,7 +39,7 @@ description: |
 
 ## 2. 估时长
 
-按剧本顺序逐行累加，得到每行的大致开始秒：
+每条的 `duration` 是这条覆盖的剧本行时长之和，只用来决定生成多长的音乐：
 
 | 剧本内容 | 时长 |
 |---|---|
@@ -70,8 +70,7 @@ description: |
 - 不足 10 秒的段（短闪回、一闪而过的情绪）并进前一条，不单独起一条。
 - 集尾钩子（新威胁出现、来电、反转）和前一条情绪不同时，单独起一条，不受 10 秒下限约束；它是集尾那条，写悬念结尾。
 - 同一种情绪超过 45 秒：按判定表第 4 条拆成两条，后一条写成同一情绪的升级，换近关系调，两条按第 5 节差至少 2 档。
-- 边界只落在剧本的某一句上，每条的起点记剧本原句（`from`）。
-- **留白**：全集最关键的一刻（真相揭穿、角色死去、关键誓言）音乐停 3 秒，一集最多一处。写法：后一条的 `gap` 写那一刻的剧本原句；前一条 `end` = 这句所在那一行的估算开始秒，后一条 `start` = 前一条 `end` + 3，后一条的 `from` 写落在这个秒数上的那一行。
+- 每条记起止的剧本原句：`from`（第一句）、`to`（最后一句）。
 
 ## 4. 每条的音乐设定
 
@@ -107,22 +106,22 @@ description: |
 | 决心、推进 | 85–120 |
 | 释放 | 120–150 |
 
-## 5. 响度档
+## 5. 强度档
 
-每条标 `level`（0–6，6 = 主峰）。没鼓、慢慢铺的条另标 `"bed": true`，`bed` 条的 level 只能是 0–2。四条硬规则：
+每条标 `level`（0–6，6 = 主峰），表示这条音乐本身的编制和力度，决定第 6 节力度怎么写。没鼓、慢慢铺的条另标 `"bed": true`，`bed` 条的 level 只能是 0–2。四条硬规则：
 
 1. 相邻两条至少差 2 档。
 2. 主峰前一条至少比主峰低 4 档。
 3. 每集必须有且只有一个主峰（level 6）。
-4. `bed` 条加起来不超过有音乐总时长的一半。
+4. `bed` 条的 `duration` 加起来不超过全集的一半。
 
-排法：先定主峰（剧情最高点）为 6，前一条压到 0–2；主峰后一条 ≤ 4；其余条在 0–5 之间高低交替，保证相邻差 ≥ 2 档。留白两侧的两条也算相邻。垫底条 ≤ 4，level 5 留给台词少的条。
+排法：先定主峰（剧情最高点）为 6，前一条压到 0–2；主峰后一条 ≤ 4；其余条在 0–5 之间高低交替，保证相邻差 ≥ 2 档。垫底条 ≤ 4，level 5 留给台词少的条。
 
 ## 6. 提示词（Stable Audio 3）
 
 英文，顺序固定：
 ```
-TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <唯一主奏乐器 + 演奏法 + 音区 + 动机>, <伴奏 + 节奏层与律动>. <力度>. <制作质感>. <弧线 / 结尾形态>. For <一句潜台词>.
+TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <唯一主奏乐器 + 演奏法 + 音区 + 动机>, <伴奏 + 节奏层与律动>. <力度>. <制作质感>. <弧线>. For <一句潜台词>.
 ```
 `palette` 会拼到每条末尾。主奏和伴奏点名的乐器照写，不复述整串乐器清单；制作质感不写和 `palette` 录音空间相反的处理（`palette` 是大厅混响时不写 `dry room`）。
 
@@ -152,13 +151,13 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
   - 燃、反击、释放：`full orchestra`、`soaring brass melody`、`thundering taiko and timpani`、`crashing cymbals`。
   - 悲恸、亲密：`full string section in unison`、`high strings an octave up`、`slow timpani rolls`、`a cymbal swell at the climax`，不用 taiko 和铜管主旋律。
 
-调、弧线、结尾：
+调、弧线：
 - 相邻两条换调，按两条情绪的关系判断：
   - 同一情绪升级、或情绪相近（紧张 → 推进、悲恸 → 回忆）：近关系调，即关系大小调或上下五度（A minor ↔ C major / D minor / E minor）。
   - 情绪方向反转（悲 ↔ 燃、恐惧 ↔ 决心、压迫 ↔ 释放）或时间跳跃：远关系调，即三度关系或同主音大小调互换（A minor ↔ C# minor / F minor / A major）。
   - 拿不准时按观众听感判断：想让人觉得「接着发展」用近关系，想让人觉得「变天了」用远关系。
 - 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full orchestra`。同一条又是主峰前那条时，`held back` 优先：只写 `slowly tightening`，不写 build。
-- 结尾形态只写在两条上：留白前那条写 `ends on a long held note`；集尾那条有钩子时写悬念 `ends unresolved on a suspended chord, left hanging`，没钩子时写收束。
+- 集尾那条有钩子时写 `ends unresolved on a suspended chord, left hanging`。
 
 反例：
 - `epic, beautiful, emotional, high quality`：全是评价词。
@@ -173,7 +172,7 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 - `styles` 管整体：曲风、情绪、BPM、调式、`instrumental`、主奏乐器、录音质感。`text` 写时间顺序（`Start with just … then bring in …`）、动机、力度和潜台词（`For …`）。两者不重复。
 - 乐器带性格：`breathy tin whistle`、`close-mic cello with audible bow`。
 - 排除项可以多写，放 `negative`。
-- 第 5、6 节的力度、主峰、换调、结尾形态规则同样适用。
+- 第 5、6 节的力度、主峰、换调、弧线规则同样适用。
 
 ## 8. 按反馈修改
 
@@ -193,8 +192,8 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
 
 不满足就改 plan，再核对一遍：
 
-- 每条 `end` − `start` 在 10–45 秒内（集尾钩子可短于 10 秒）、一个情绪词，`basis` 对得上判定表条目，有 `from`。
-- 四条响度规则全部满足，`bed` 条 level ≤ 2；留白最多一处、3 秒，两侧按相邻算。
+- 每条 `duration` 在 10–45 秒内（集尾钩子可短于 10 秒）、一个情绪词，`basis` 对得上判定表条目，有 `from` 和 `to`。
+- 四条强度规则全部满足，`bed` 条 level ≤ 2。
 - 力度和 `level` 一致，只有主峰条满编制、有爆发点，编制服从情绪；`no drums` 只出现在 `bed` 条和主峰前那条。
 - 每条一件主奏、八项写全、带动机，没有裸用 `epic` / `dark` / `cinematic`。
 - BPM 在戏剧作用对应的区间内；相邻两条换了调，远近和情绪关系对得上；`palette` 和已有 `motifs` 与本剧前几集一致。
@@ -207,14 +206,13 @@ TrackType: Music. <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, n
   "motifs": {"尼诺": "simple five-note rising motif on tin whistle", "母子": "gentle three-note lullaby figure on celtic harp"},
   "negative": "vocals, wordless vocals, choir, synthesizer, electronic drums, sudden changes",
   "cues": [
-    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "start": 0, "end": 40.75, "level": 2, "bed": true, "basis": "0 紧张；开场", "prompt": "TrackType: Music. ..."},
-    {"name": "M02_悲恸", "from": "小队长：该死的！", "gap": "梅拉在旁边。突然撞向旁边尖牙帮小队长的刀尖", "start": 43.75, "end": 61, "level": 6, "basis": "3 悲恸；梅拉撞刀，情绪反转", "negative": "vocals, choir, synthesizer", "prompt": "..."}
+    {"name": "M01_恐惧压迫", "from": "▲远处火把连成一条线", "to": "颚颌（举着那截断角）：地契。在哪？", "duration": 38, "level": 2, "bed": true, "basis": "0 紧张；开场", "prompt": "TrackType: Music. ..."},
+    {"name": "M02_悲恸", "from": "▲麦克斯满脸是汗", "to": "▲尼诺抹了把眼泪把怀表和租约塞进怀里", "duration": 20, "level": 6, "basis": "3 悲恸；梅拉撞刀，情绪反转", "negative": "vocals, choir, synthesizer", "prompt": "..."}
   ]
 }
 ```
 - `name`：编号 + 情绪（`M01_恐惧压迫`），改版不重新编号；在两条之间插入新条时用 `M02a_…`。
-- `from`：起点的剧本原句，摘到能唯一定位即可。
-- `gap`：留白那一刻的剧本原句，只在留白后那条写。
-- `start` / `end`：按第 2 节估的秒数。相邻条 `end` = 下一条 `start`，只有留白处不相等；最后一条 `end` = 全集估算总时长。
+- `from` / `to`：这条覆盖的第一句和最后一句剧本原句，摘到能唯一定位即可。相邻两条首尾相接，不重叠、不留空。
+- `duration`：按第 2 节估的秒数，取整。
 - `basis`：判定表编号 + 戏剧作用 + 理由。
 - 条目里的 `negative` 覆盖全局 `negative`。
