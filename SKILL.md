@@ -2,7 +2,7 @@
 name: drama-bgm
 description: 短剧生产流程中的 BGM 规划环节。输入一集短剧剧本或分镜，按情绪切分音乐段、估算每段时长、排强度档，为每条写 AI 音乐模型提示词（Stable Audio 3 或 ElevenLabs Music），输出 plan.json。在为一集短剧规划背景音乐、写音乐生成提示词时使用。不负责音效/拟音、生成音频文件、压制、对时、衔接与转场、音量调整、带歌词的歌曲。
 metadata:
-  version: "9.7"
+  version: "9.8"
 ---
 
 # 短剧 BGM
