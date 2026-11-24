@@ -138,7 +138,7 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 
 每条必须写到八项：
 
-1. 情绪词，只一个：`grieving`、`dread`、`resolute`、`tender`
+1. 情绪词，只一个，例如 `grieving`、`dread`、`resolute`、`tender`
 2. 调性，一条内不转调：`A minor, no key change`、`D dorian, no key change`
 3. 主奏，只一件，全程在：`solo cello carries the melody throughout`
 4. 演奏法：`legato`、`spiccato`、`tremolo`、`muted`、`breathy`、`plucked`
