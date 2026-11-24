@@ -58,26 +58,37 @@ Diego： It's over.
 
 ## 输出
 
-`plan.json`，按 v9.9 格式整理的同一集输出（4 条中的第 2 条，本集主峰）：
+`plan.json`，v9.16 对上面这集的实际输出，节选前 2 条（4 条中的第 1、2 条，第 2 条是本集主峰）：
 
 ```json
 {
   "episodes": [
     {
-      "episode": "第 1 集",
-      "palette": "Live-action South American gangster revenge drama, serious. Preferred: trap, orchestral film score. Genres: dark trap, trap, orchestral film score. Cello, violin, nylon-string guitar for South American colour, piano, strings, synth lead; close-mic, dry near-field production.",
+      "episode": "第 1 集 / Episodio 1",
+      "palette": "Live-action realistic vertical short drama for South America; urban gangster revenge and protecting a daughter, serious. Preferred: trap, orchestral film score. Genres: trap, dark trap, suspense film score. Violin, piano, cello, low strings, electric guitar, low synth bass; nylon-string guitar, güira and bongos as South American colour; real-instrument texture, dry close-mic room.",
       "negative": "lyrics",
       "cues": [
         {
+          "name": "M01_威势揭示",
+          "from": "△暴雨。探照灯的光柱扫过灰色高墙。",
+          "to": "卡洛斯（Carlos）（低声）：老大。十三年了。人、车、地盘，都还在。",
+          "duration": 21,
+          "level": 2,
+          "pov": "迭戈（主角）",
+          "pov_evidence": "△门里走出一个男人：旧格子衬衫，肩上搭着件旧夹克，手里拎着一个塑料袋。胡子拉碴。",
+          "basis": "0 揭示；开场。监狱门开、几十个兄弟雨中脱帽低头，交代迭戈出狱和旧日分量；兄弟们是放大器，情绪归迭戈；几乎全是描写，取区间下段。偏好：主角 × 揭示 × level 2 → suspense film score",
+          "prompt": "TrackType: Music. Violin melody, suspense film score, solemn, no vocals, 76 BPM, D minor, no key change. Solo violin carries a clear melody throughout, legato in the upper-middle register, slowly rising phrases; low strings hold long tones, nylon-string guitar harmonics answer the gaps. Soft and gentle, quiet, no drums. Dry close-mic strings, intimate room. Slowly tightening. For a feared man whose brothers waited thirteen years for him."
+        },
+        {
           "name": "M02_决心",
-          "from": "△Diego看了一眼那部手机，抬手，把那部手机推回Carlos怀里。",
-          "to": "△卡点：Diego走下台阶，一个人走进雨里。",
-          "duration": 27,
+          "from": "△迭戈看了一眼那部手机，抬手，把那部手机推回卡洛斯怀里。",
+          "to": "△卡点：迭戈走下台阶，一个人走进雨里。",
+          "duration": 26,
           "level": 6,
-          "pov": "Diego（主角）",
-          "pov_evidence": "Diego（平静）： Cars go home. Men go home. As of today, the Silver Anchor has no boss named Diego.",
-          "basis": "3 决心；同场情绪反转，Diego 放下一切去见女儿，本集主峰",
-          "prompt": "TrackType: Music. Violin melody, orchestral film score, resolute, no vocals, 100 BPM, D major, no key change. Violins carry a clear soaring legato melody high throughout, rising phrases, French horns answer the gaps, nylon-string guitar strums, steady timpani pulse, cymbal swell at the climax. Fortissimo, full orchestra, hits full intensity within the first 4 bars. Close-mic, medium room. Holds the peak. For a father choosing his daughter over everything."
+          "pov": "迭戈（主角）",
+          "pov_evidence": "迭戈（Diego）：去看我女儿。",
+          "basis": "3 决心；没换场，迭戈推回手机、宣布散伙、说要去看女儿，情绪由威势反转为放下一切的决心，是本集最高点，定为主峰；台词短、以动作收尾，取区间中段。偏好：主角 × 决心 × level 6 → trap",
+          "prompt": "TrackType: Music. Electric guitar melody, trap, resolute, no vocals, 100 BPM, A minor, no key change. Electric guitar carries a clear soaring melody throughout, sustained, upper register, climbing; nylon-string guitar strums and full strings, hard-hitting trap drums, 808s, güira, crashing cymbals. Fortissimo, full band, hits full intensity within the first 4 bars. Punchy dry mix. For a man giving up an empire to find his daughter."
         }
       ]
     }
