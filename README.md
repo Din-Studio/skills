@@ -117,6 +117,15 @@ npx skills@latest remove ly-image -g -y
 | --- | --- | --- |
 | [ly-image](skills/lingying/ly-image/SKILL.md) | lingying | 通过灵影 Gateway 生图、图生图和图片编辑，下载结果并恢复异步任务 |
 | [ly-video](skills/lingying/ly-video/SKILL.md) | lingying | 通过灵影 Gateway 文生视频、图生视频和视频编辑，支持参考素材上传与任务恢复 |
+| [drama-bgm](skills/drama/drama-bgm/SKILL.md) | drama | 读整部短剧编剧稿，按主角视角切分情绪段，借同题材作品和对标桥段的配乐写法，为每段写 AI 音乐模型提示词，输出 plan.json |
+
+### 短剧 BGM 规划
+
+`drama-bgm` 一次读入一集或多集编剧稿，输出每集的音乐分段、时长、情绪和音乐模型提示词（默认 ElevenLabs Music，也可写 Stable Audio 3）。它只写 `plan.json`，不调用模型、不生成音频。自带 `scripts/check.py` 校验 plan，需要 Python 3。版本演进见技能目录内的 `CHANGELOG.md`。
+
+```bash
+npx skills@latest add Din-Studio/skills --skill drama-bgm
+```
 
 ### 灵影生图与生视频
 
@@ -151,6 +160,8 @@ skills/
   lingying/
     ly-image/               生图技能及独立脚本
     ly-video/               生视频技能及独立脚本
+  drama/
+    drama-bgm/              短剧 BGM 规划技能及 plan 校验脚本
 scripts/manifests.mjs        发现、验证技能并同步清单
 scripts/lingying/runtime.mjs 灵影脚本的维护源
 scripts/sync-lingying.mjs    将运行时同步到两个独立技能
