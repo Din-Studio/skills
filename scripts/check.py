@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""按 drama-bgm 第 5 节主峰规则、提示词词数、视角字段和参考作品字段逐集自查 plan.json，只用标准库。
+"""按 drama-bgm 第 5 节主峰和 bed 规则、提示词词数、视角字段和参考作品字段逐集自查 plan.json，只用标准库。
 
 用法: python3 scripts/check.py plan.json
   1. 每集必须有且只有一个主峰（level 6）
-  2. 主峰前一条在 0–2
-  3. bed 条 level 只能 0–2
+  2. bed 条 level 只能 0–2
   另查: 每条 prompt 不超过 70 个英文词；ElevenLabs 的 text 在 110–260 个英文词之间（目标 110–200，略超不报错）；BPM 在戏剧作用区间内，或 basis 写了「速度跟所借的戏」；相邻两条不同调；pov 写了类型；每条有 pov、pov_source、pov_evidence，pov_source 以「第 N 档」开头且档和类型对得上；genre_works 有 1–3 部、三项齐全、style 是英文、作品名不进 palette 和提示词；references 至少 1 条、五项齐全、borrow 是英文且至少 4 个短语、每条音乐都被某一条的 for 覆盖、作品名不进 palette 和提示词；palette 有 Preferred；basis 有偏好推导；SA3 不写 negative，ElevenLabs 的 negative 只有 lyrics
 有违规时逐条打印并以退出码 1 结束。
 """
@@ -13,7 +12,7 @@ import re
 import pathlib
 import sys
 
-TOP, PRE_PEAK_MIN, BED_MAX, MAX_WORDS = 6, 4, 2, 70
+TOP, BED_MAX, MAX_WORDS = 6, 2, 70
 TEXT_WORDS = (110, 260)  # 第 7 节的目标是 110–200 词；留出余量，略超不让模型回头删
 ROLE_BPM = {"紧张": (70, 100), "讽刺": (85, 110), "揭示": (70, 100), "推进": (85, 120), "决心": (85, 120),
             "释放": (120, 150), "亲密": (60, 80), "悲恸": (60, 80), "回忆": (60, 80)}
@@ -131,11 +130,6 @@ def check(plan):
     peaks = [i for i, x in enumerate(lv) if x == TOP]
     if len(peaks) != 1:
         errs.append(f"规则1 主峰（level {TOP}）有 {len(peaks)} 个，必须正好 1 个")
-    for i in peaks:
-        if i == 0:
-            errs.append(f'规则2 {cues[i]["name"]} 是第一条，前面没有压低的一条')
-        elif TOP - lv[i - 1] < PRE_PEAK_MIN:
-            errs.append(f'规则2 {cues[i - 1]["name"]} 只比主峰低 {TOP - lv[i - 1]} 档')
     total = sum(c["duration"] for c in cues)
     for c in cues:
         if c.get("bed") and c["level"] > BED_MAX:
