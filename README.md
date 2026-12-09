@@ -18,7 +18,7 @@ drama-bgm/
 
 ## 负责与不负责
 
-- 负责：从剧本判断每段该配什么音乐，写 Stable Audio 3（默认）或 ElevenLabs Music 的提示词。
+- 负责：从剧本判断每段该配什么音乐，写 ElevenLabs Music（默认）或 Stable Audio 3 的提示词。
 - 不负责：音效/拟音、生成音频文件、压制进视频、对时、衔接与转场、音量、带歌词的歌曲。
 
 ## 接入流程
@@ -46,20 +46,20 @@ drama-bgm/
 
 | 模型 | model_id | duration 范围 |
 |---|---|---|
-| Stable Audio 3（BGM），默认 | `2a365fc2-2f0a-4782-a535-5c819a8f7aec` | 1–380 秒 |
+| Stable Audio 3（BGM） | `2a365fc2-2f0a-4782-a535-5c819a8f7aec` | 1–380 秒 |
 | ElevenLabs Music v2.5（BGM） | `5c07c007-662a-4276-998c-dd8b407772aa` | 3–300 秒 |
 
 ```bash
-# 提交：每条 cue 一个请求，prompt 取 cue.prompt，duration 取 cue.duration
+# 提交：每条 cue 一个请求（默认 ElevenLabs）。prompt = cue.styles 用逗号连接 + ". " + cue.text，duration 取 cue.duration
 curl -X POST https://lingying-gateway.echojoy.cn/gateway/v1/audios/generations \
   -H "Authorization: Bearer $LY_API_KEY" -H "Content-Type: application/json" \
-  -d '{"model_id":"2a365fc2-2f0a-4782-a535-5c819a8f7aec","input_data":{"prompt":"TrackType: Music. ...","duration":21}}'
+  -d '{"model_id":"5c07c007-662a-4276-998c-dd8b407772aa","input_data":{"prompt":"orchestral film score, cold, 76 BPM, F# minor, instrumental, ... Start with ...","negative_prompt":"lyrics","duration":21}}'
 # 查询：status 为 success 时 data.result.url 是 mp3 下载链接
 curl https://lingying-gateway.echojoy.cn/gateway/v1/tasks/<task_id> -H "Authorization: Bearer $LY_API_KEY"
 ```
 
-- SA3 不传 `negative_prompt`（它不生成歌词）。
-- ElevenLabs 的 plan 条目是 `styles` + `text`：拼成 `"<styles 用逗号连接>. <text>"` 作 prompt，`negative_prompt` 传 `lyrics`，网关会拼成 `No lyrics.`。
+- ElevenLabs（默认）的 plan 条目是 `styles` + `text`：拼成 `"<styles 用逗号连接>. <text>"` 作 prompt，`negative_prompt` 传 `lyrics`，网关会拼成 `No lyrics.`。
+- 指定 SA3 时 plan 条目是 `prompt`，换成 SA3 的 model_id，prompt 取 `cue.prompt`，不传 `negative_prompt`（它不生成歌词）。
 - `ly audio` CLI 目前不支持 audio 类型模型，请直接调 HTTP 接口。
 
 ## 输入
