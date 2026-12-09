@@ -1,6 +1,6 @@
 # drama-bgm
 
-短剧生产流程中的 BGM 规划环节：把整部编剧稿（一集或多集）一次交给 AI，AI 按 `SKILL.md` 逐集走四步——情绪视角、情绪、浓度（强度档）、提示词，一次输出全部集的 `plan.json`，交给下游生成音频和剪辑。
+短剧生产流程中的 BGM 规划环节：把整部编剧稿（一集或多集）一次交给 AI，AI 按 `SKILL.md` 先用同题材的代表影视作品定全剧曲风，再逐集走五步——情绪视角（优先主角）、情绪、浓度（强度档）、按情节找对标的经典桥段、提示词，一次输出全部集的 `plan.json`，交给下游生成音频和剪辑。
 
 本 README 给接入的人看；AI 只读 `SKILL.md`。
 
@@ -9,6 +9,8 @@
 ```
 drama-bgm/
 ├── SKILL.md          规则本体，注入给 AI（Agent Skills 规范的必需文件）
+├── reference/
+│   └── review-emotion.md   可选的情绪复核：剧本 + plan.json → 复核意见
 ├── README.md         本文件
 └── scripts/
     └── check.py      检查 plan.json 的硬规则，只用 Python 标准库
@@ -31,6 +33,12 @@ drama-bgm/
 2. AI 只输出 plan.json 的 JSON 本身。
 3. 运行 `python3 scripts/check.py plan.json`。退出码 0 为通过；非 0 时逐条打印违规项，把输出连同上一版 plan 发回 AI，AI 按 `SKILL.md` 第 8 节在原 plan 上修改。
 4. 下游按条取 `prompt` 和 `duration` 调音乐模型，按 `from` / `to` 对到成片位置，按 `level` 定音量。
+
+### 情绪复核（可选）
+
+在第 3 步通过之后、第 4 步之前，把剧本和 `plan.json` 交给另一次 AI 调用，注入 `reference/review-emotion.md`。它站在主角的位置把每条的情绪对着剧本重读一遍，第一行回 `通过` 或 `需要修改`，需要修改时逐条写哪一条、依据哪句原文、建议怎么改。把意见连同 plan 发回写 plan 的 AI，按 `SKILL.md` 第 8 节修改，改完重跑 `check.py`。
+
+复核只读文字，不需要音频，接入方不必具备播放或分析 BGM 的能力。怎么判断交给复核的模型，提示词只列了要问的几件事，没有打分表。
 
 ### 调用灵影网关生成音频
 
@@ -117,9 +125,13 @@ Diego： It's over.
 }
 ```
 
+上面的例子是 v9.18 的输出。v9.19 起顶层多一个 `genre_works`，每集多一个 `references`，每条多一个 `pov_source`，写法见 `SKILL.md` 文末的例子。
+
 | 字段 | 含义 | 下游用途 |
 |---|---|---|
 | `episodes` / `episode` | 每集一项，集名取剧本原文 | 按集拆分 |
+| `genre_works[]` | 定本剧曲风的同题材作品，全剧一份，1–3 部：`work` 作品、`why` 题材和基调同在哪、`style` 配乐的曲风和整体声音（英文） | 人工复核曲风的出处；作品名不进提示词 |
+| `references[]` | 参考作品，每场戏一条：`work` 作品、`scene` 哪场戏、情节和人物的处境与本集哪一条相同、`music` 那场戏的音乐、`borrow` 借的演奏效果、乐器和律动（英文，以演奏效果为主）、`for` 用在哪几条 | 人工复核曲风和乐器的出处；作品名不进提示词 |
 | `palette` | 本剧偏好曲风（`Preferred`）、本集用到的曲风、乐器和录音空间，不进提示词 | 人工复核曲风 |
 | `negative` | 只有 ElevenLabs 写，固定 `["lyrics"]`；SA3 不写（它不生成歌词） | ElevenLabs 拼进提示词末尾 `No lyrics.` |
 | `name` | 编号 + 情绪 | 文件命名 |
@@ -127,25 +139,25 @@ Diego： It's over.
 | `duration` | 按剧本估的秒数 | 决定生成多长 |
 | `level` | 强度 0–6，6 为主峰 | 剪辑定音量 |
 | `bed` | 没鼓、慢慢铺的条才有，值为 `true` | 剪辑参考 |
-| `pov` / `pov_evidence` | 这一条的情绪视角及依据的剧本原句 | 人工复核 |
-| `basis` | 切分依据、理由和偏好推导（视角 × 情绪 × level → 曲风） | 人工复核 |
-| `prompt` | Stable Audio 3 提示词；ElevenLabs 时换成 `styles` + `text` | 调音乐模型 |
+| `pov` / `pov_source` / `pov_evidence` | 这一条的情绪归谁、停在第几档及原因、依据的剧本原句 | 人工复核 |
+| `basis` | 切分依据、站在主角的位置读到的情绪、偏好推导（视角 × 情绪 × level → 曲风） | 人工复核 |
+| `prompt` | Stable Audio 3 提示词，不超过 70 词；ElevenLabs 时换成 `styles`（6–10 个标签）+ `text`（110–200 词上下，按顺序写这一条的情绪怎么走、旋律、和声、律动、各件伴奏） | 调音乐模型；ElevenLabs 的请求是 `styles` 用逗号连起来，加 `text`，末尾加 `No lyrics.`，整条不超过官方的 4100 字符上限 |
 
 ## check.py 检查什么
 
 | # | 规则 |
 |---|---|
-| 1 | 相邻两条 `level` 至少差 2 档 |
-| 2 | 主峰前一条至少比主峰低 4 档 |
-| 3 | 每集只有一个主峰（level 6），多集逐集检查 |
-| 4 | `bed` 条 `duration` 合计不超过全集一半 |
-| 5 | `bed` 条 `level` 只能 0–2 |
-| 6 | 每条 `prompt` 不超过 70 个英文词 |
-| 7 | 每条有 `pov`、`pov_evidence` |
-| 8 | SA3 不写 `negative`，ElevenLabs 的 `negative` 只有 `lyrics`；条目不单独写；palette 有 `Preferred` |
-| 9 | `basis` 开头是「判定表编号 戏剧作用」，BPM 在该戏剧作用的区间内 |
-| 10 | 相邻两条换调；判定表第 3、5 条用远关系调，第 4 条用近关系调 |
-| 11 | `pov` 写了类型（主角 / 配角 / 反派 / 被针对的人 / 双人 / 过去的自己） |
-| 12 | 每条有偏好推导（`偏好：视角 × 情绪 × level → 曲风`） |
+| 1 | 主峰前一条 `level` 在 0–2 |
+| 2 | 每集只有一个主峰（level 6），多集逐集检查 |
+| 3 | `bed` 条 `level` 只能 0–2 |
+| 4 | 每条 `prompt` 不超过 70 个英文词；ElevenLabs 的 `text` 在 110–260 个英文词之间（目标 110–200，略超不报错） |
+| 5 | 每条有 `pov`、`pov_source`、`pov_evidence` |
+| 6 | SA3 不写 `negative`，ElevenLabs 的 `negative` 只有 `lyrics`；条目不单独写；palette 有 `Preferred` |
+| 7 | `basis` 开头是「判定表编号 戏剧作用」，BPM 在该戏剧作用的区间内，或 `basis` 写了「速度跟所借的戏」 |
+| 8 | 相邻两条不同调；换近关系还是远关系调由模型按听感判断 |
+| 9 | `pov` 写了类型（主角 / 配角 / 反派 / 被针对的人 / 双人 / 过去的自己） |
+| 10 | 每条有偏好推导（`偏好：视角 × 情绪 × level → 曲风`） |
+| 11 | `pov_source` 以「第 N 档」开头，档和 `pov` 的类型对得上（1：主角 / 双人 / 过去的自己，2：配角，3：被针对的人，4：反派） |
+| 12 | `references` 至少 1 条，五项齐全，`borrow` 是英文、至少 4 个短语；每条音乐都被某一条的 `for` 覆盖；作品名没有出现在 `palette` 和提示词里；`genre_works` 有 1–3 部、三项齐全、`style` 是英文，作品名同样不进提示词 |
 
-另外，缺字段或 JSON 格式错误也会报错。切分对不对、情绪和乐器选得好不好，由 AI 按 `SKILL.md` 判断，脚本不查。
+另外，缺字段或 JSON 格式错误也会报错。切分对不对、情绪是不是主角此刻的心情、乐器选得好不好，由 AI 按 `SKILL.md` 判断，脚本不查；情绪另有一步 AI 复核，见「情绪复核」。参考作品是 AI 凭记忆找的，脚本和复核都不核实真假。
