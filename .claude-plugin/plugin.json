@@ -1,6 +1,6 @@
 {
   "name": "echojoy-skills",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "EchoJoy's portable agent skills for Claude Code, Codex, and other agents.",
   "author": {
     "name": "Din Studio"

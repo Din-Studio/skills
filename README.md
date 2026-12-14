@@ -121,7 +121,7 @@ npx skills@latest remove ly-image -g -y
 
 ### 短剧 BGM 规划
 
-`drama-bgm` 一次读入一集或多集编剧稿，输出每集的音乐分段、时长、情绪和音乐模型提示词（默认 ElevenLabs Music，也可写 Stable Audio 3）。它只写 `plan.json`，不调用模型、不生成音频。自带 `scripts/check.py` 校验 plan，需要 Python 3。版本演进见技能目录内的 `CHANGELOG.md`。
+`drama-bgm` 一次读入一集或多集编剧稿，输出每集的音乐分段、时长、情绪和音乐模型提示词（默认 ElevenLabs Music，也可写 Stable Audio 3 或 Suno V6）。它只写 `plan.json`，不调用模型、不生成音频。自带 `scripts/check.py` 校验 plan，需要 Python 3；Suno 计划可用 `scripts/suno.py` 离线导出网关请求，裁切候选另需 ffmpeg。版本演进见技能目录内的 `CHANGELOG.md`。
 
 ```bash
 npx skills@latest add Din-Studio/skills --skill drama-bgm

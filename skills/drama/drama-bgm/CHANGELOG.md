@@ -1,5 +1,13 @@
 # drama-bgm 版本记录
 
+## 9.20.0-rc.2 · 2026-12-14
+
+按 Agent Skills 规范分层，规则本身不变：SKILL.md 只留通用规划（曲风、视角、切分、强度、桥段、反馈修改、输出前核对），按模型路由到 `reference/` 下的一份文件；ElevenLabs、SA3 共用的情绪、力度、调与弧线写法放在 `prompt-common.md`。用 Suno 时不再加载 ElevenLabs 和 SA3 的提示词规则。原第 8、9 节改为第 6、7 节。只对 ElevenLabs、SA3 生效的借参考、BPM、换调写法移进 `prompt-common.md`；Suno 的 `style` 同样不写艺术家、作曲家、乐队名；带上一版 plan 修改时按其字段判断模型；`check.py` 在 `python3 -I` 下也能运行。
+
+## 9.20.0-rc.1 · 2026-12-14
+
+新增显式 Suno V6 分段模式、计划校验、离线请求导出与候选裁切。生成下限 16 秒，保留原剪辑长度。现有两种模型保持原默认行为。旧测试记录如下。
+
 测试素材：牧场 → 枯树林（98 秒）。音频和成片在 lingying-gateway 的 `.amp/in/bgm/` 下，目录名与版本号一致。
 
 | 版本 | 改动 | 测试成片 |

@@ -1,8 +1,22 @@
 # drama-bgm
 
+## Suno V6 分段模式（9.20.0-rc.1）
+
+在输入指定「Suno」「Suno V6」或「Suno B 版」。省略模型沿用 ElevenLabs。下文旧版字段和网关示例适用于 ElevenLabs 与 SA3。Suno 计划在顶层指定 `model: "suno"`，每段用 `style` 和整数 `duration`，可附带 `generation_duration`（写了必须等于 max(16, duration)）。导出时始终按原时长重算并检查。Python 3.9+，裁切另需 ffmpeg 和 ffprobe。
+
+```bash
+python3 scripts/check.py plan.json
+python3 scripts/suno.py requests plan.json > requests.json
+python3 scripts/suno.py crop candidate.mp3 cue.wav 12 --offset 0
+```
+
+上述命令均离线。导出数组每项的 `request` 才是发送到灵影网关 `POST /gateway/v1/audios/generations` 的完整请求体。模式固定为 v6、自定义、纯音乐，网关字段为单数 style。每段只有一个请求，输入时长至少 16 秒。调用方保存 task_id 并轮询，读取 `data.result.extra_data.tracks[]`，保存所有候选。单读 url 会漏掉第二首。片段首选可用的第一首，允许人工改选，不额外付费重抽。
+
+按成片实长裁切。用 --offset 指定保留段起点，单位秒。目标为 12 秒就输出 12 秒 WAV；实际只有 11.5 秒时可传 11.5。脚本不改变速度，不覆盖文件，不自动填静音。实长不足时更换候选。显著超长时先试听再选起点。结尾有重拍或悬念时优先从结尾反算。淡入淡出与对白混音留给剪辑。16 秒是经验保护值，无法保证供应商返回的长度。
+
 短剧生产流程中的 BGM 规划环节：把整部编剧稿（一集或多集）一次交给 AI，AI 按 `SKILL.md` 先用同题材的代表影视作品定全剧曲风，再逐集走五步——情绪视角（优先主角）、情绪、浓度（强度档）、按情节找对标的经典桥段、提示词，一次输出全部集的 `plan.json`，交给下游生成音频和剪辑。
 
-本 README 给接入的人看；AI 只读 `SKILL.md`。
+本 README 给接入的人看；AI 读 `SKILL.md`，再按它的指引只读所选模型的规则文件。
 
 ## 目录
 
@@ -10,15 +24,21 @@
 drama-bgm/
 ├── SKILL.md          规则本体，注入给 AI（Agent Skills 规范的必需文件）
 ├── reference/
-│   └── review-emotion.md   可选的情绪复核：剧本 + plan.json → 复核意见
+│   ├── prompt-common.md     ElevenLabs 与 SA3 共用的提示词写法（情绪、力度、调与弧线）
+│   ├── model-elevenlabs.md  ElevenLabs Music 的字段与写法（默认）
+│   ├── model-sa3.md         Stable Audio 3 的字段与写法
+│   ├── model-suno.md        Suno V6 的字段与写法
+│   └── review-emotion.md    可选的情绪复核：剧本 + plan.json → 复核意见
 ├── README.md         本文件
+├── CHANGELOG.md      版本记录
 └── scripts/
-    └── check.py      检查 plan.json 的硬规则，只用 Python 标准库
+    ├── check.py      检查 plan.json 的硬规则，只用 Python 标准库
+    └── suno.py       Suno 计划导出网关请求、按剪辑长度裁切候选（离线）
 ```
 
 ## 负责与不负责
 
-- 负责：从剧本判断每段该配什么音乐，写 ElevenLabs Music（默认）或 Stable Audio 3 的提示词。
+- 负责：从剧本判断每段该配什么音乐，写 ElevenLabs Music（默认）、Stable Audio 3 或 Suno V6 的提示词。
 - 不负责：音效/拟音、生成音频文件、压制进视频、对时、衔接与转场、音量、带歌词的歌曲。
 
 ## 接入流程
@@ -29,14 +49,14 @@ drama-bgm/
                 └──────── 不通过：把报错连同 plan 发回 AI 修改
 ```
 
-1. 把 `SKILL.md` 作为系统提示或 skill 注入 AI，剧本作为输入。要用 ElevenLabs 时在输入里写明。
+1. 把 `SKILL.md` 作为系统提示或 skill 注入 AI，剧本作为输入。要用 SA3 或 Suno 时在输入里写明。
 2. AI 只输出 plan.json 的 JSON 本身。
-3. 运行 `python3 scripts/check.py plan.json`。退出码 0 为通过；非 0 时逐条打印违规项，把输出连同上一版 plan 发回 AI，AI 按 `SKILL.md` 第 8 节在原 plan 上修改。
-4. 下游按条取 `prompt` 和 `duration` 调音乐模型，按 `from` / `to` 对到成片位置，按 `level` 定音量。
+3. 运行 `python3 scripts/check.py plan.json`。退出码 0 为通过；非 0 时逐条打印违规项，把输出连同上一版 plan 发回 AI，AI 按 `SKILL.md` 第 6 节在原 plan 上修改。
+4. 下游按模型取字段（SA3 的 `prompt`、ElevenLabs 的 `styles` + `text`；Suno 用 `scripts/suno.py requests` 导出）和 `duration` 调音乐模型，按 `from` / `to` 对到成片位置，按 `level` 定音量。
 
 ### 情绪复核（可选）
 
-在第 3 步通过之后、第 4 步之前，把剧本和 `plan.json` 交给另一次 AI 调用，注入 `reference/review-emotion.md`。它站在主角的位置把每条的情绪对着剧本重读一遍，第一行回 `通过` 或 `需要修改`，需要修改时逐条写哪一条、依据哪句原文、建议怎么改。把意见连同 plan 发回写 plan 的 AI，按 `SKILL.md` 第 8 节修改，改完重跑 `check.py`。
+在第 3 步通过之后、第 4 步之前，把剧本和 `plan.json` 交给另一次 AI 调用，注入 `reference/review-emotion.md`。它站在主角的位置把每条的情绪对着剧本重读一遍，第一行回 `通过` 或 `需要修改`，需要修改时逐条写哪一条、依据哪句原文、建议怎么改。把意见连同 plan 发回写 plan 的 AI，按 `SKILL.md` 第 6 节修改，改完重跑 `check.py`。
 
 复核只读文字，不需要音频，接入方不必具备播放或分析 BGM 的能力。怎么判断交给复核的模型，提示词只列了要问的几件事，没有打分表。
 
@@ -133,7 +153,9 @@ Diego： It's over.
 | `genre_works[]` | 定本剧曲风的同题材作品，全剧一份，1–3 部：`work` 作品、`why` 题材和基调同在哪、`style` 配乐的曲风和整体声音（英文） | 人工复核曲风的出处；作品名不进提示词 |
 | `references[]` | 参考作品，每场戏一条：`work` 作品、`scene` 哪场戏、情节和人物的处境与本集哪一条相同、`music` 那场戏的音乐、`borrow` 借的演奏效果、乐器和律动（英文，以演奏效果为主）、`for` 用在哪几条 | 人工复核曲风和乐器的出处；作品名不进提示词 |
 | `palette` | 本剧偏好曲风（`Preferred`）、本集用到的曲风、乐器和录音空间，不进提示词 | 人工复核曲风 |
-| `negative` | 只有 ElevenLabs 写，固定 `["lyrics"]`；SA3 不写（它不生成歌词） | ElevenLabs 拼进提示词末尾 `No lyrics.` |
+| `negative` | 只有 ElevenLabs 写，固定 `["lyrics"]`；SA3、Suno 不写 | ElevenLabs 拼进提示词末尾 `No lyrics.` |
+| `model` | 只有 Suno 写，全剧顶层 `"suno"` | 选导出方式 |
+| `style` / `generation_duration` / `hook` | Suno 的单条英文描述、生成用时长（max(16, duration)）、集尾钩子标记 | `suno.py requests` 导出请求 |
 | `name` | 编号 + 情绪 | 文件命名 |
 | `from` / `to` | 这条覆盖的第一句、最后一句剧本原句 | 剪辑对到成片位置 |
 | `duration` | 按剧本估的秒数 | 决定生成多长 |
@@ -158,5 +180,6 @@ Diego： It's over.
 | 9 | 每条有偏好推导（`偏好：视角 × 情绪 × level → 曲风`） |
 | 10 | `pov_source` 以「第 N 档」开头，档和 `pov` 的类型对得上（1：主角 / 双人 / 过去的自己，2：配角，3：被针对的人，4：反派） |
 | 11 | `references` 至少 1 条，五项齐全，`borrow` 是英文、至少 4 个短语；每条音乐都被某一条的 `for` 覆盖；作品名没有出现在 `palette` 和提示词里；`genre_works` 有 1–3 部、三项齐全、`style` 是英文，作品名同样不进提示词 |
+| 12 | Suno 计划：`duration` 1–45 整数，短于 10 秒只允许集尾且 `hook: true`；`generation_duration` 写了就等于 max(16, duration)；`style` 1–1000 字符，不写 `prompt`/`styles`/`text`/`negative`；`from`/`to` 非空；不查 BPM 和换调 |
 
 另外，缺字段或 JSON 格式错误也会报错。切分对不对、情绪是不是主角此刻的心情、乐器选得好不好，由 AI 按 `SKILL.md` 判断，脚本不查；情绪另有一步 AI 复核，见「情绪复核」。参考作品是 AI 凭记忆找的，脚本和复核都不核实真假。

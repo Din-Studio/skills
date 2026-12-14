@@ -5,6 +5,7 @@
   1. 每集必须有且只有一个主峰（level 6）
   2. bed 条 level 只能 0–2
   另查: 每条 prompt 不超过 70 个英文词；ElevenLabs 的 text 在 110–260 个英文词之间（目标 110–200，略超不报错）；BPM 在戏剧作用区间内，或 basis 写了「速度跟所借的戏」；相邻两条不同调；pov 写了类型；每条有 pov、pov_source、pov_evidence，pov_source 以「第 N 档」开头且档和类型对得上；genre_works 有 1–3 部、三项齐全、style 是英文、作品名不进 palette 和提示词；references 至少 1 条、五项齐全、borrow 是英文且至少 4 个短语、每条音乐都被某一条的 for 覆盖、作品名不进 palette 和提示词；palette 有 Preferred；basis 有偏好推导；SA3 不写 negative，ElevenLabs 的 negative 只有 lyrics
+  Suno 计划（顶层 model=suno）另查: 有 episodes、不写 negative；duration 为 1–45 整数，短于 10 秒只允许集尾且 hook=true；generation_duration 写了就等于 max(16, duration)；style 为 1–1000 字符，条目不写 prompt/styles/text/negative；from/to 非空，level 为 0–6 整数；不查 BPM 和换调。非 Suno 计划出现 style 或 generation_duration 报错
 有违规时逐条打印并以退出码 1 结束。
 """
 import json
@@ -12,8 +13,11 @@ import re
 import pathlib
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))  # -I / -P 下脚本目录不在导入路径里
+from suno import MODEL, request_for
+
 TOP, BED_MAX, MAX_WORDS = 6, 2, 70
-TEXT_WORDS = (110, 260)  # 第 7 节的目标是 110–200 词；留出余量，略超不让模型回头删
+TEXT_WORDS = (110, 260)  # reference/model-elevenlabs.md 的目标是 110–200 词；留出余量，略超不让模型回头删
 ROLE_BPM = {"紧张": (70, 100), "讽刺": (85, 110), "揭示": (70, 100), "推进": (85, 120), "决心": (85, 120),
             "释放": (80, 150), "亲密": (60, 80), "悲恸": (60, 80), "回忆": (60, 80)}
 POV_TYPES = ("主角", "配角", "反派", "被针对", "双人", "过去的自己")
@@ -29,7 +33,7 @@ KEY_RE = re.compile(r"\b([A-G])([#b]?) (major|minor)\b")
 
 
 def text(c):
-    return c.get("prompt") or " ".join(c.get("styles", []))
+    return c.get("prompt") or str(c.get("style") or "") or " ".join(c.get("styles", []))
 
 
 def key_of(c):
@@ -83,7 +87,7 @@ def reference_errors(plan, cues):
     return errs + [f'{c["name"]} 没有被任何一条 references 的 for 覆盖' for c in cues if c["name"].split("_")[0] not in covered]
 
 
-def check(plan):
+def check(plan, suno=False):
     cues = plan.get("cues") or []
     if not cues:
         return ["plan 里没有 cues"]
@@ -92,6 +96,24 @@ def check(plan):
         miss = [k for k in ("name", "duration", "level", "pov", "pov_source", "pov_evidence") if not c.get(k) and c.get(k) != 0]
         if miss:
             errs.append(f'{c.get("name", "?")} 缺字段 {miss}')
+    if suno:
+        if "negative" in plan or "model" in plan and plan["model"] != MODEL:
+            errs.append("Suno 按全剧指定模型，集内不写 negative 或其他模型")
+        if not plan.get("episode"):
+            errs.append("缺集名")
+        for i, c in enumerate(cues):
+            try:
+                request_for(c)
+                if c["duration"] < 10 and (i != len(cues)-1 or c.get("hook") is not True):
+                    raise ValueError("短于 10 秒仅适用于集尾 hook=true")
+                if any(not isinstance(c.get(k), str) or not c[k].strip() for k in ("from", "to")):
+                    raise ValueError("缺少起止原句 from/to")
+                if type(c["level"]) is not int or not 0 <= c["level"] <= 6:
+                    raise ValueError("level 应为 0–6 整数")
+            except (KeyError, ValueError) as exc:
+                errs.append(f"{i+1} 号条目 {exc}")
+    elif any("style" in c or "generation_duration" in c for c in cues):
+        errs.append("Suno 字段需要在全剧顶层指定 model=suno")
     if errs:
         return errs
     neg = plan.get("negative")
@@ -117,6 +139,8 @@ def check(plan):
         bpm = re.search(r"(\d+) ?BPM", text(c))
         if not m or m[2] not in ROLE_BPM:
             errs.append(f'{c["name"]} basis 开头应是「判定表编号 戏剧作用」，戏剧作用取 {"、".join(ROLE_BPM)}')
+            continue
+        if suno:
             continue
         lo, hi = ROLE_BPM[m[2]]
         if bpm and not lo <= int(bpm[1]) <= hi and "速度跟所借的戏" not in c["basis"]:
@@ -151,8 +175,11 @@ def main():
         plan = json.loads(pathlib.Path(sys.argv[1]).read_text())
     except (OSError, json.JSONDecodeError) as e:
         raise SystemExit(f"读不了 plan.json：{e}")
+    suno = plan.get("model") == MODEL
+    if suno and (not plan.get("episodes") or "negative" in plan):
+        sys.exit("Suno 全剧须有 episodes 数组，不设 negative")
     episodes = plan.get("episodes") or [plan]
-    errs = genre_errors(plan, episodes) + [f'{ep.get("episode", "?")} {e}' for ep in episodes for e in check(ep)]
+    errs = genre_errors(plan, episodes) + [f'{ep.get("episode", "?")} {e}' for ep in episodes for e in check(ep, suno)]
     for e in errs:
         print("✗", e)
     print("通过" if not errs else f"{len(errs)} 项不通过")

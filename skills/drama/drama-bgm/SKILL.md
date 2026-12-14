@@ -1,18 +1,27 @@
 ---
 name: drama-bgm
-description: 短剧生产流程中的 BGM 规划环节。一次输入整部编剧稿（一集或多集），先用同题材的代表影视作品定全剧曲风，再按每段的情节找对标的经典桥段，借它配乐的乐器、演奏方式和节奏，逐场判断情绪视角（优先主角）、情绪和浓度，按情绪切分音乐段、估算每段时长，为每条写 AI 音乐模型提示词（默认 ElevenLabs Music，也可指定 Stable Audio 3），一次输出全部集的 plan.json。在为短剧规划背景音乐、写音乐生成提示词时使用。不负责音效/拟音、生成音频文件、压制、对时、衔接与转场、音量调整、带歌词的歌曲。
-compatibility: 只写 plan.json，不调用音乐模型、不生成音频。scripts/check.py 需要 Python 3（只用标准库）。
+description: 为短剧规划背景音乐并写 AI 音乐模型提示词。一次读入整部编剧稿（一集或多集），用同题材代表作品定全剧曲风，逐场判断情绪视角（优先主角）、情绪和强度，按情绪切分音乐段并定每段时长，按对标的经典桥段借乐器和节奏，为每段写提示词（默认 ElevenLabs Music，也可指定 Stable Audio 3 或 Suno V6），输出全部集的 plan.json。用户说「给这部剧配 BGM」「写配乐提示词」「用 Suno 出背景音乐」时使用。不负责音效和拟音、生成或剪辑音频、对时、混音、带歌词的歌曲。
+compatibility: 只写 plan.json，不调用音乐模型。scripts/check.py 和 scripts/suno.py requests 只用 Python 3 标准库；scripts/suno.py crop 另需 ffmpeg 和 ffprobe。
 metadata:
-  version: "9.19.3"
+  version: "9.20.0-rc.2"
 ---
 
 # 短剧 BGM
 
+## 输入与产出
+
 输入是整部编剧稿（或分镜），可以是一集，也可以是多集，一次给全。剧情、人物、情绪只从剧本读，剧本没写的不编；参考作品（第 1 节）凭你对影视配乐的了解找。本剧曲风全剧定一次（第 1 节）；其余每集单独规划：palette、切分、主峰、强度规则都按集算，集与集之间不统一、不复用。
 
-默认写 ElevenLabs Music 的提示词（第 7 节）；输入里指定 Stable Audio 3 时按第 6 节。
+输入可以附带项目定位：画风、上映地区、平台形态、目标受众、题材类型、基调、偏好曲风、参考作品。定位在第 1 节定曲风、找桥段时用；没给的项从剧本判断。
 
 输出：一次输出全部集的 plan.json 的 JSON 本身，不加代码围栏、不加说明。输入里指定了集数时，只输出那几集，其余集只用来理解人物和前情。
+
+**按模型读规则**：先确定这次给哪个音乐模型写提示词，再读对应的文件。没读的文件里的规则这次不适用。
+
+- 输入没指定模型：ElevenLabs Music。读 `reference/prompt-common.md` 和 `reference/model-elevenlabs.md`。
+- 指定 Stable Audio 3（SA3）：读 `reference/prompt-common.md` 和 `reference/model-sa3.md`。
+- 指定 Suno、Suno V6 或 Suno B 版：只读 `reference/model-suno.md`，它和本文件冲突的地方以它为准。
+- 输入附带上一版 plan.json 而没写模型时，按它判断：顶层 `model` 为 `suno` 是 Suno，条目写 `prompt` 是 SA3，写 `styles` 和 `text` 是 ElevenLabs。
 
 先定本剧曲风：找题材、基调和本剧相同的代表影视作品，用它们配乐的曲风定这部剧的曲风（第 1 节）。
 
@@ -21,13 +30,11 @@ metadata:
 2. 情绪：站在这个人的位置读他此刻的情绪，并按情绪切分（第 3、4 节）。
 3. 浓度：这条音乐的强度档（第 5 节）。
 4. 对标桥段：按这一条的情节找对标的经典桥段，借它配乐的乐器、演奏方式和节奏（第 1 节）。
-5. 提示词：在本剧曲风里，把这一条的情绪和借来的乐器、节奏写成提示词（第 6、7 节）。
+5. 提示词：在本剧曲风里，把这一条的情绪和借来的乐器、节奏写成提示词（按所读的模型文件）。
 
 时长按第 2 节估。
 
-流程里有情绪复核这一步时，它由另一次调用按 `reference/review-emotion.md` 做：只读剧本和 plan.json，不需要音频。复核意见按第 8 节改进 plan。
-
-输入可以附带项目定位：画风、上映地区、平台形态、目标受众、题材类型、基调、偏好曲风、参考作品。定位在第 1 节定曲风、找桥段时用；没给的项从剧本判断。
+流程里有情绪复核这一步时，它由另一次调用按 `reference/review-emotion.md` 做：只读剧本和 plan.json，不需要音频。复核意见按第 6 节改进 plan。
 
 ## 1. 全集设定
 
@@ -57,8 +64,7 @@ metadata:
     - 乐器和音色：谁在演奏、什么质感。
     - 节奏和听感：速度（快慢，说得出时写大约多少 BPM）、拍号、律动型（鼓型，或脉冲由谁给）、和声怎么走、空间的远近干湿。
   - `for`：用在本集哪几条，写条的编号（`M01, M03`）。写这场戏对标的条；凑不齐、取了最接近的一场时也写。每条至少被一条覆盖。
-- 每条的提示词要用上覆盖它的那条参考的演奏效果和节奏听感，不只是用同一件乐器：速度和拍号跟那场戏走（见第 4 节 BPM），演奏效果 SA3 写在主奏句和弧线里，ElevenLabs 写在 `text` 的情绪顺序里。
-- 作品名、曲名、人名只写在 `genre_works` 和 `references` 里，不写进 `palette`、`prompt`、`styles`、`text`。实测 ElevenLabs 收到带剧名和作曲家名的提示词会直接拒绝（HTTP 400，违反服务条款）。
+- 作品名、曲名、人名只写在 `genre_works` 和 `references` 里，不写进 `palette`、`prompt`、`styles`、`text`、`style`。实测 ElevenLabs 收到带剧名和作曲家名的提示词会直接拒绝（HTTP 400，违反服务条款）。
 - 和曲风的关系：每条的曲风按下面的偏好曲风和情绪家族表定，不跟着所借的桥段换；桥段决定这个曲风里具体用哪些乐器、怎么演奏、什么速度和律动、音色和制作质感。那场戏的音乐是另一种曲风、或旋律是人声唱的时，借它的节奏和演奏方式，乐器换成本剧曲风里起同样作用的一件，并在 `scene` 末尾写明换了什么。
 
 反例：
@@ -99,7 +105,7 @@ metadata:
 | 悲恸 | 失去、死别、绝望 | `grieving`、`heartbroken`、`desolate` | 60–80 | `pop ballad` / `R&B ballad` / `orchestral film score` | `pop ballad` |
 | 回忆 | 闪回、怀念 | `nostalgic`、`wistful` | 60–80 | `pop ballad` / `R&B ballad` / `orchestral film score` | `piano ballad` |
 
-**各戏剧作用的写法**：成熟影视里同类场面的配乐通常这样写，每条取和这一条的戏贴的两三点，不必写全。只写节奏、旋律和声、走势，不指定乐器；乐器和演奏法从参考作品的 `borrow` 取，`borrow` 写到了律动、句法、织体怎么变的以它为准，没写到的按这里。力度和鼓按第 5、6 节定；下面写「不到顶」的，这一条是主峰时不适用。
+**各戏剧作用的写法**：成熟影视里同类场面的配乐通常这样写，每条取和这一条的戏贴的两三点，不必写全。只写节奏、旋律和声、走势，不指定乐器；乐器和演奏法从参考作品的 `borrow` 取，`borrow` 写到了律动、句法、织体怎么变的以它为准，没写到的按这里。力度和鼓按第 5 节和所读的模型文件定；下面写「不到顶」的，这一条是主峰时不适用。
 
 - 紧张：主奏是两三个音的短动机，原样重复，不往下发展；底下一个低长音，或同一个音反复不动；和声悬着不解决（半音、增四度）。脉冲像心跳或秒针，匀速。被逼近时靠加密（八分音符变十六分）、一层层加、动机每重复一遍往上挪一个音（调不变）来收紧，不靠旋律变响；逃命时脉冲从头就密。最紧的那一下可以全停一拍，再接着走。
 - 讽刺：音都是断开的、短促、有弹性，句和句之间留出停顿，不抒情、不加厚。拨弦、木鱼、木琴、巴松断奏这一组是卡通配器，只在剧本写出滑稽时用。看笑话时：附点节奏走得一瘸一拐，旋律故意拐到一个「不该」的音上再若无其事地回来，停顿像在等对方的反应。
@@ -124,7 +130,7 @@ metadata:
 | 双人 | 两件旋律乐器一问一答（`call and response`），写两人之间的张力 |
 | 过去的自己、回忆 | 同一家族的回忆写法：编制减半、更暖更旧的质感（`warm tape saturation`、`soft felt piano`） |
 
-第三步，强度定编制：level 0–2 选一两件乐器就能成立的写法；3–5 有稳定律动；主峰用能撑满编制的写法（第 5、6 节）。
+第三步，强度定编制：level 0–2 选一两件乐器就能成立的写法；3–5 有稳定律动；主峰用能撑满编制的写法（第 5 节；写法见所读的模型文件）。
 
 每条在 `basis` 末尾写一句推导：`偏好：<视角> × <情绪> × level <n> → <曲风>`，如 `偏好：主角 × 释放 × level 6 → dance-pop anthem`。
 
@@ -203,7 +209,7 @@ metadata:
 - 每条 10–45 秒，只有一种情绪；情绪转折靠换条。
 - 不足 10 秒的段（短闪回、一闪而过的情绪）并进前一条，不单独起一条。
 - 集尾钩子（新威胁出现、来电、反转）和前一条情绪不同时，单独起一条，不受 10 秒下限约束；它是集尾那条，写悬念结尾。
-- 同一种情绪超过 45 秒：按判定表第 4 条拆成两条，后一条写成同一情绪的升级，换近关系调，`level` 比前一条高。
+- 同一种情绪超过 45 秒：按判定表第 4 条拆成两条，后一条写成同一情绪的升级，`level` 比前一条高。
 - 每条记起止的剧本原句：`from`（第一句）、`to`（最后一句）。
 
 ## 4. 每条的音乐设定
@@ -230,85 +236,15 @@ metadata:
 
 **不重复**：每条音乐都要和本集其他条听起来不同，不写贯穿全集的固定动机或主题。靠主奏乐器、演奏法、速度、织体来区分，换哪几项由你判断；主奏换乐器时在本剧曲风的乐器族里换；两条借了同一条参考时，各突出不同的演奏效果。
 
-**BPM**：借的那场戏的速度说得出时跟它走，拍号也跟它走；它不在情绪家族表那一行的区间里时仍跟它走，在 `basis` 里写「速度跟所借的戏」。说不出时区间按第 1 节情绪家族表那一行取，区间里取多少看这一条的剧本写法：短句、连续动作、短促台词偏快，长描写、长台词、停顿凝视偏慢。
-
 ## 5. 强度档
 
-每条标 `level`（0–6，6 = 主峰），表示这条音乐本身的编制和力度，决定第 6 节力度怎么写。level 主要靠从第一小节就一直在响的层数和它们的音区体现，力度词只是辅助：同一档里，持续层少、都在低音区的条，生成出来会比别的条轻得多。一集听起来有没有起伏，靠各条 `level` 的高低。没鼓、慢慢铺的条另标 `"bed": true`，`bed` 条的 level 只能是 0–2。
+每条标 `level`（0–6，6 = 主峰），表示这条音乐本身的编制和力度，决定提示词里的力度怎么写。level 主要靠从第一小节就一直在响的层数和它们的音区体现，力度词只是辅助：同一档里，持续层少、都在低音区的条，生成出来会比别的条轻得多。一集听起来有没有起伏，靠各条 `level` 的高低。没鼓、慢慢铺的条另标 `"bed": true`，`bed` 条的 level 只能是 0–2。
 
 每集有且只有一个主峰（level 6），放在剧情最高点。
 
 其余条的 level 跟着剧本实际写的轻重排，由你判断。剧本有「本集核心看点」时，「情绪重点」点名的段落是这一集的重戏，按它的分量排，不排成全集最轻的几条。这一条的戏比上一条更重就更高，缓下来就更低。接连两条分量相当时可以同档，不为了拉开差距排成一高一低。台词密集的垫底条一般不超过 4。
 
-## 6. 提示词（Stable Audio 3）
-
-英文，顺序固定：
-```
-TrackType: Music. <主奏乐器> melody, <曲风>, <一个情绪词>, no vocals, <BPM> BPM, <调式>, no key change. <主奏乐器 + 演奏法 + 音区 + 旋律走向>, <最多两件伴奏 + 节奏层>. <力度>. <制作质感>. <弧线>. For <一句潜台词>.
-```
-提示词自成一体，不拼接任何共用的段落，全条不超过 70 个英文词。主奏乐器写两次：开头一次，主奏句里一次。伴奏最多两件加一个节奏层，都从 `palette` 的范围里选。
-
-SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成默认的氛围钢琴或长音铺底：
-- 主奏优先用 SA3 擅长的音色：钢琴、合成器 lead、电吉他、电钢琴、大提琴、小提琴、拨弦合成器；不用 `muted violin`、`breathy clarinet` 这类加了特殊处理的说法。
-- 每条都写 `clear melody`，包括轻的条和垫底条。不写 `leaving room for dialogue`、`ambient`、`drone` 作主体。
-
-每条必须写到七项：
-
-1. 情绪词，只一个，例如 `grieving`、`dread`、`resolute`、`tender`
-2. 调性，一条内不转调：`A minor, no key change`、`D dorian, no key change`
-3. 主奏，只一件，全程在：`solo cello carries the melody throughout`
-4. 演奏法：`legato`、`spiccato`、`tremolo`、`muted`、`breathy`、`plucked`
-5. 律动：`steady half-time pulse`、`driving eighth-note ostinato`
-6. 编配关系：`low strings answer the gaps in the melody`
-7. 制作质感：从参考作品的 `borrow` 里取，空间大小和干湿按这一条的处境判断，如 `warm concert hall reverb`、`punchy modern mix`、`intimate close-mic dry room`
-
-不写负面提示词，集和条目都不写 `negative`：SA3 不生成能听清的人声和歌词，偶尔出的人声质感由正文里的 `no vocals` 压住。
-
-情绪：
-- 靠乐器和编配表达，不堆形容词。悲伤：`solo cello`、`descending melodic lines`、`long pauses between phrases`；恐惧：`low cello ostinato`、`no release`；紧迫：`driving synth arpeggio`、`trap hi-hats`、`constant forward momentum`；坚定：`rising synth lead`、`steady four-on-the-floor kick`。
-- 不裸用 `epic`、`dark`、`cinematic`、`trailer`、`riser`、`impact`，要用就写清乐器、编制、质感（`low cello drone with muted horns`）。
-- `For …` 写第 4 节的潜台词，不写动作：`For a mother's love as she sacrifices herself to save her son`。
-- 不写音效、艺术家、乐队、影视原声名。
-
-力度，和 `level` 一致：
-- level 0–2：`soft`、`gentle`、一两件乐器，旋律仍清楚；不写 `pianissimo`、`sparse`；非 `bed` 条可以有轻打击（`soft frame drum`）。
-- level 3–5：`mezzo-forte`，律动层从第一小节就在：鼓、打击，或借的那场戏里带脉冲的乐器。
-- `bed` 条写 `no drums`，律动由非打击乐器带（`pulsing piano eighth notes`、`plucked guitar ostinato`、`spiccato strings`），曲风照写家族变体，七项里的律动照写。
-- 只有主峰条能写 `fortissimo`、`full band`、`full orchestra`。
-- 主峰条必须高昂，是这条情绪的顶点：写 `fortissimo`、满编制和爆发点（`hits full intensity within the first 4 bars`）；不写 `restrained`、`subtle`、`sparse`、`never peaks`。一条只有十几到几十秒，慢慢叠上去来不及到顶，所以借的那场戏是渐强写法时，也在前 4 小节到顶：第一小节只用一部分编制，第 2–4 小节用鼓过门或渐强加满，不从第一拍就全体齐奏；旋律从中音区起，第一句往上走。编制服从情绪，乐器从这一条的曲风和 `borrow` 里取；下面是各类情绪常见的满编制写法，`borrow` 写到的以它为准：
-  - 释放、决心、推进、紧张、讽刺：流行、摇滚、trap 写 `full band`、`soaring synth lead` 或 `distorted guitar riff`、`hard-hitting drums and 808s`；管弦写 `full orchestra`、`brass melody`、`taiko and timpani`；常加 `crashing cymbals`。决心、推进的主旋律写上行（`rising anthemic melody`）；紧张写 `pounding pulse`、`low brass stabs`。
-  - 揭示：同样满编制，旋律改长音（`broad sustained melody`），鼓写 `slow heavy hits`。
-  - 悲恸、亲密、回忆：`piano and cello over full strings` 或 `over wide sustained pads`、`melody an octave up`、`slow heavy kick` 或 `timpani`、`a cymbal swell at the climax`，不用 trap 鼓组和合成 lead 主旋律。
-
-调、弧线：
-- 相邻两条不同调。换近还是换远按听感判断：想让人觉得「接着发展」（同一情绪升级、情绪相近）用近关系调，即关系大小调或上下五度（A minor ↔ C major / D minor / E minor）；想让人觉得「变天了」（情绪反转、时间跳跃）用远关系调，即半音化的三度关系（A minor ↔ C# minor / F minor）。同主音大小调互换（A minor ↔ A major）不是变天，是同一处由暗转明，听起来就是「胜利到来、天亮了」，只在剧情真是胜利时用。
-- 判定表第 4 条（同向升级）的条写弧线：`starts sparse, builds steadily`；只有这条是主峰时才写 `builds steadily to full band`（管弦写 `full orchestra`）。
-- 集尾那条有钩子时写 `ends unresolved on a suspended chord, left hanging`。
-
-反例：
-- `epic, beautiful, emotional, high quality`：全是评价词。
-- `sad, melancholic, lonely`：同义情绪叠加。
-- `heart-pounding chase with sword clashes`：写了音效。
-- 一条里「先紧张后悲伤再燃」：一条多种情绪。
-- 主峰条写 `restrained dynamics, never peaks`。
-
-## 7. 提示词（ElevenLabs Music v2.5）
-
-用 ElevenLabs 时，条目写 `styles`（数组，6–10 个标签）和 `text`，不写 `prompt`；ElevenLabs 会唱歌，每集写 `negative`: `["lyrics"]`，它没有负面参数，调用方把它拼进提示词末尾（`No lyrics.`）；`palette` 照常写，仍不拼进提示词，每条用到的乐器和质感写进自己的 `styles`。
-- `styles` 管整体：曲风、一个情绪词、BPM、调式、`instrumental`、主奏乐器、录音质感，以及这一条里会出现的律动层和伴奏层（如 `spiccato string ostinato`、`low taiko pulse`），包括后面才加进来的层。`text` 写这一条从头到尾怎么走。两者不重复。ElevenLabs 主要按 `styles` 和 `text` 开头定编制：开头只写了一件乐器、`styles` 里又没有后面要加的层，那些层通常出不来，整条会停在开头的稀疏写法里（实测第2集「雨里的冷」：开头写独奏钢琴，后面写的弦乐收紧和鼓四次都没有出来）。
-- `text` 写丰富，110–200 个英文词上下，略超不用回头删。不写概括词，每一句都落到乐器、演奏法、音区、节奏、和声或力度上：写 `the cello holds one long low note under the piano`，不写 `emotional strings`。依次写：
-  1. 情绪顺序，3–5 句，是 `text` 的主体。一条只有一种情绪，但它在条内有先后：怎么起、被什么推了一下、最后停在哪。按第 4 节站在主角的位置读到的先后写，每一步对应剧本里的一件事，写那一刻音乐具体变了什么：加哪一层、去哪一层、音区往哪走、力度怎么变。用 `Start with …`、`Then …`、`By the end …` 连起来。要逐步加重的条，第一句就让律动层轻轻出现（`from the very first bar, low strings play a quiet ostinato`），后面写它变响、变密、加声部，不写成「开头只有一件、后面再加进来」。冷、克制、压着的条不连用减法词（`quietly`、`sparse`、`long silences`、`drops out`、`never rising`）：模型会把整条生成成氛围音乐，甚至开头十几秒无声；写「力度稳、不变」时，同时写一层从第一小节响到最后的中高音区音型。各步之间情绪同向，只在同一套乐器里变，不换曲风、不换调、不换速度。
-  2. 旋律，1–2 句：主奏在哪个音区、怎么走（上行、下行、级进、跳进、原地重复）、句子长短、句间留不留白。
-  3. 和声和律动，1–2 句：`D minor chords over one held low bass note`；有鼓写鼓型，没有鼓写脉冲由谁给。
-  4. 每件伴奏的角色和演奏法，各一句或半句。
-  5. 这一条独有的情绪色彩，1–2 个短语，写主角此刻的状态，不写情绪词的同义词：`anger held in a closed fist`、`cornered with no one looking at her`。
-  6. 潜台词 `For …`。
-  结尾怎么停写在情绪顺序最后一步里：要撑到最后一秒的条写 `plays at full presence until the final second, with no fade-out`，要戛然停住的写停在哪一下（`stops dead on one final heavy hit`）。不写时 ElevenLabs 常在最后几秒淡出，压在剧本最后那句台词上。
-- 反例：`Start with piano, then add strings. Tense and emotional throughout.`：情绪顺序只有一步，没有旋律、和声、律动，`emotional` 是概括词。
-- 乐器带性格：`breathy tin whistle`、`close-mic cello with audible bow`。
-- 第 5、6 节的力度、主峰、换调、弧线规则同样适用。
-
-## 8. 按反馈修改
+## 6. 按反馈修改
 
 输入里附带上一版 plan.json 和修改意见时，在上一版上改，不重新规划。一次只处理一条意见，只改该行列出的内容，其他不动。BPM 调整不超出该条戏剧作用的区间，速度跟所借的戏的条除外。
 
@@ -322,22 +258,20 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 | 情绪不对、不是主角此刻的心情（包括复核意见） | 按第 3、4 节站在主角的位置重读这一条，改戏剧作用和提示词；情绪在条内转了就拆成两条，再重排 level、核对换调 |
 | 没起伏 | 按第 5 节重排 level，核对力度词 |
 
-## 9. 输出前核对
+## 7. 输出前核对
 
-不满足就改 plan，再核对一遍，最多改两轮：两轮后缺字段和格式错误必须改完，其余照样输出。能执行脚本时运行 `python3 scripts/check.py plan.json`，它逐集检查第 5 节的两条主峰规则、提示词词数（SA3 的 `prompt` 和 ElevenLabs 的 `text`）、视角字段、`genre_works` 和参考作品字段、BPM 区间和相邻两条是否换了调，退出码非 0 就按输出改：
+不满足就改 plan，再核对一遍，最多改两轮：两轮后缺字段和格式错误必须改完，其余照样输出。能执行脚本时运行 `python3 scripts/check.py plan.json`，它逐集检查第 5 节的两条主峰规则、提示词词数（SA3 的 `prompt` 和 ElevenLabs 的 `text`）、视角字段、`genre_works` 和参考作品字段、BPM 区间和相邻两条是否换了调，退出码非 0 就按输出改。Suno 计划的检查项见 `reference/model-suno.md`：
 
 - 每集都有一项 `episodes`。
 - 每条有 `pov`、`pov_source`、`pov_evidence`：`pov_source` 以「第 N 档」开头，档和 `pov` 的类型对得上；主角在场的条都停在第 1 档；`pov_evidence` 是视角人物自己的台词或反应；群像、路人没有单独作视角。
 - 逐条站在主角的位置再问一遍：这条音乐是不是他此刻的心情，而不是观众情绪的那个词、在场别人的心情，或这类事件惯常的配法。拿不准的条，在 `basis` 里写明两种读法和你的取舍。
-- ElevenLabs 的 `text`：110–200 词上下，情绪顺序写了 3–5 步、每一步都写了音乐怎么变，旋律、和声、律动、各件伴奏都写到了，没有概括词。
 - `genre_works`：1–3 部题材、基调和本剧相同的作品，三项齐全；本剧偏好曲风出自它的 `style` 或输入；每条的曲风是偏好曲风的变体或通用曲风，没有跟着所借的桥段换。
-- `references`：每条只写一场戏、五项齐全，那场戏讲的和 `for` 里的条是同一类事，人物的处境没有相反的，音乐怎么演奏是记得的、不是推的；`borrow` 是英文的音乐特征，以演奏效果为主、不是乐器清单；每条音乐都被某一条的 `for` 覆盖，并且提示词里用上了那条参考的演奏效果；拿不准的曲名没有编；作品名和人名没有进 `palette` 和提示词。
+- `references`：每条只写一场戏、五项齐全，那场戏讲的和 `for` 里的条是同一类事，人物的处境没有相反的，音乐怎么演奏是记得的、不是推的；`borrow` 是英文的音乐特征，以演奏效果为主、不是乐器清单；每条音乐都被某一条的 `for` 覆盖；拿不准的曲名没有编；作品名和人名没有进 `palette` 和提示词。
 - 每条 `duration` 在 10–45 秒内（集尾钩子可短于 10 秒）、一个情绪词，`basis` 对得上判定表条目，有 `from` 和 `to`。
 - 每集一个主峰，`bed` 条 level ≤ 2；其余条的 level 跟着剧本写的轻重走，情绪重点没有排在最轻的几条。
-- 力度和 `level` 一致，只有主峰条满编制、有爆发点，编制服从情绪；`bed` 条写了 `no drums`。
-- 每条一件主奏、七项写全，曲风是真实曲风标签、按「情绪 → 视角 → 强度」从偏好曲风推出、`basis` 写了推导，SA3 不写 `negative`、ElevenLabs 的 `negative` 只有 `lyrics`，没有裸用 `epic` / `dark` / `cinematic`。
+- 曲风是真实曲风标签、按「情绪 → 视角 → 强度」从偏好曲风推出、`basis` 写了推导。
 - 不重复：本集各条听起来各不相同，没有贯穿全集的动机。
-- BPM 在戏剧作用对应的区间内，或跟所借的戏走并在 `basis` 里写明了；相邻两条换了调。
+- 所读模型文件末尾的「输出前核对」逐项满足。
 
 ## plan.json
 
@@ -371,4 +305,4 @@ SA3 只照顾最显著的几个词，冷门音色和轻声描述会被它换成�
 - `pov`：视角人物 + 类型（主角 / 配角 / 反派 / 被针对的人 / 双人 / 过去的自己），双人写两个名字。
 - `pov_source`、`pov_evidence`：写法见第 3 节。
 - `basis`：判定表编号 + 戏剧作用 + 理由，末尾写偏好推导。
-- `negative`：SA3 不写；ElevenLabs 写 `["lyrics"]`。
+- `negative` 和提示词字段：按所读的模型文件写。
