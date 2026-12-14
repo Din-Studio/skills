@@ -118,6 +118,7 @@ npx skills@latest remove ly-image -g -y
 | [ly-image](skills/lingying/ly-image/SKILL.md) | lingying | 通过灵影 Gateway 生图、图生图和图片编辑，下载结果并恢复异步任务 |
 | [ly-video](skills/lingying/ly-video/SKILL.md) | lingying | 通过灵影 Gateway 文生视频、图生视频和视频编辑，支持参考素材上传与任务恢复 |
 | [drama-bgm](skills/drama/drama-bgm/SKILL.md) | drama | 读整部短剧编剧稿，按主角视角切分情绪段，借同题材作品和对标桥段的配乐写法，为每段写 AI 音乐模型提示词，输出 plan.json |
+| [drama-theme-song](skills/drama/drama-theme-song/SKILL.md) | drama | 为短剧和短剧 MV 写带唱歌曲的歌词与音乐模型请求（Seed Audio 1.5 或 Suno V6），MV 另写情感线和作词交接表，每首输出一个歌曲 json |
 
 ### 短剧 BGM 规划
 
@@ -125,6 +126,14 @@ npx skills@latest remove ly-image -g -y
 
 ```bash
 npx skills@latest add Din-Studio/skills --skill drama-bgm
+```
+
+### 短剧主题曲与 MV 歌曲
+
+`drama-theme-song` 读剧本定题材和核心意象，自己写歌词，再按所选模型写请求：Seed Audio 1.5 写带时间戳的中文 prompt，可用角色声音做音色参考；Suno V6 写 style 和网关请求字段。做 MV 时另写导演六问、情感线和作词交接表，分 A 剧情版和 B 节拍版，Suno 版可给同期对白留器乐窗。它只写歌曲 json，不调用模型、不生成或剪辑音频。自带 `scripts/check_song.py` 校验歌曲 json，需要 Python 3。
+
+```bash
+npx skills@latest add Din-Studio/skills --skill drama-theme-song
 ```
 
 ### 灵影生图与生视频
@@ -162,6 +171,7 @@ skills/
     ly-video/               生视频技能及独立脚本
   drama/
     drama-bgm/              短剧 BGM 规划技能及 plan 校验脚本
+    drama-theme-song/       短剧主题曲与 MV 歌曲技能及歌曲 json 校验脚本
 scripts/manifests.mjs        发现、验证技能并同步清单
 scripts/lingying/runtime.mjs 灵影脚本的维护源
 scripts/sync-lingying.mjs    将运行时同步到两个独立技能
