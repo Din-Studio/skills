@@ -1,10 +1,10 @@
 # Suno V6 写法
 
-歌曲 json 的 `model` 是 `suno` 时读本文件。Suno 走网关的「Suno 音乐生成」模型，一次请求返回两首候选，按次计费（2026-12 约 0.42 元），价格与时长无关。
+歌曲 json 的 `model` 是 `suno` 时读本文件。Suno 走网关的统一入口 `Suno`（旧的「Suno 音乐生成」已下线），写歌用 `operation: "generate"`。一次请求返回两首候选，按次计费（2026-12 约 0.51 元），价格与时长无关。
 
 ## 能力边界
 
-- 只接受文字：歌词、风格描述、歌名、歌手性别、时长。不接受参考音色、图片或视频，所以没有 `reference_audio`。
+- 本文件只用自定义模式：歌词、风格描述、歌名、歌手性别、时长都是文字。网关也支持用参考音频、视频、图片或 MIDI 生成，但那是非自定义模式，不能指定时长、歌名和歌手性别，本 skill 暂不使用。Suno 不能指定歌手音色，所以没有 `reference_audio`，要用角色音色选 Seed Audio。
 - **剧本原文不能放进歌词字段**：Suno 会把它当歌词唱出来，时长也会被拉长。剧情只能经过 SKILL.md 第 1 步和 MV 交接表提炼后，写成歌词和 `style`。
 - **`duration` 最小填 16**：上游在 `duration=12` 时会返回 112–156 秒的歌（已提工单 TK-261214-G88NS55H），实测其他时长正常。和 drama-bgm 一样，请求秒数取 `max(16, 目标秒数)`。15 秒的投流短版按 16 秒请求。
 - 实测时，原样请求的效果最好，所以不加 `negative_tags`、`max_mode`、`style_weight`、`weirdness_constraint`、`audio_weight`、`variety`、`audio_format`（2026-12 A/B 试听结论）。`max_mode` 还会让价格翻倍。
@@ -21,8 +21,8 @@
 下游按下面的映射提交，`lyrics` 原样放进 `prompt`：
 
 ```json
-{"model_id": "Suno 音乐生成", "input_data": {
-  "version": "v6", "custom": true, "instrumental": false,
+{"model_id": "Suno", "input_data": {
+  "operation": "generate", "version": "v6", "custom": true, "instrumental": false,
   "title": "<title>", "style": "<style>", "prompt": "<lyrics>",
   "vocal_gender": "<vocal_gender>", "duration": <duration>
 }}

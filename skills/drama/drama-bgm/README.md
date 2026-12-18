@@ -10,7 +10,7 @@ python3 scripts/suno.py requests plan.json > requests.json
 python3 scripts/suno.py crop candidate.mp3 cue.wav 12 --offset 0
 ```
 
-上述命令均离线。导出数组每项的 `request` 才是发送到灵影网关 `POST /gateway/v1/audios/generations` 的完整请求体。模式固定为 v6、自定义、纯音乐，网关字段为单数 style。每段只有一个请求，输入时长至少 16 秒。调用方保存 task_id 并轮询，读取 `data.result.extra_data.tracks[]`，保存所有候选。单读 url 会漏掉第二首。片段首选可用的第一首，允许人工改选，不额外付费重抽。
+上述命令均离线。导出数组每项的 `request` 才是发送到灵影网关 `POST /gateway/v1/audios/generations` 的完整请求体，模型是统一入口 `Suno`（旧的「Suno 音乐生成」已下线）。操作固定为 `generate`，模式固定为 v6、自定义、纯音乐，网关字段为单数 style。按次计费，约 0.51 元一次，与时长无关。每段只有一个请求，输入时长至少 16 秒。调用方保存 task_id 并轮询，读取 `data.result.extra_data.tracks[]`，保存所有候选。单读 url 会漏掉第二首。片段首选可用的第一首，允许人工改选，不额外付费重抽。
 
 按成片实长裁切。用 --offset 指定保留段起点，单位秒。目标为 12 秒就输出 12 秒 WAV；实际只有 11.5 秒时可传 11.5。脚本不改变速度，不覆盖文件，不自动填静音。实长不足时更换候选。显著超长时先试听再选起点。结尾有重拍或悬念时优先从结尾反算。淡入淡出与对白混音留给剪辑。16 秒是经验保护值，无法保证供应商返回的长度。
 

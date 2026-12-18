@@ -26,8 +26,8 @@ def request_for(cue):
         raise ValueError("style 必须为 1–1000 字符的非空描述")
     if any(k in cue for k in ("negative", "styles", "text", "prompt")):
         raise ValueError("Suno 纯音乐只使用 style，不混用旧版字段或歌词")
-    return {"model_id": "Suno 音乐生成", "input_data": {
-        "version": "v6", "custom": True, "instrumental": True,
+    return {"model_id": "Suno", "input_data": {
+        "operation": "generate", "version": "v6", "custom": True, "instrumental": True,
         "duration": seconds, "style": style.strip()
     }}
 

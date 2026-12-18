@@ -1,5 +1,9 @@
 # drama-bgm 版本记录
 
+## 9.20.0-rc.3 · 2026-12-18
+
+`scripts/suno.py requests` 改为提交网关统一入口：`model_id` 从已下线的「Suno 音乐生成」换成 `Suno`，`input_data` 加 `"operation":"generate"`，其余字段和 16 秒下限不变。
+
 ## 9.20.0-rc.2 · 2026-12-14
 
 按 Agent Skills 规范分层，规则本身不变：SKILL.md 只留通用规划（曲风、视角、切分、强度、桥段、反馈修改、输出前核对），按模型路由到 `reference/` 下的一份文件；ElevenLabs、SA3 共用的情绪、力度、调与弧线写法放在 `prompt-common.md`。用 Suno 时不再加载 ElevenLabs 和 SA3 的提示词规则。原第 8、9 节改为第 6、7 节。只对 ElevenLabs、SA3 生效的借参考、BPM、换调写法移进 `prompt-common.md`；Suno 的 `style` 同样不写艺术家、作曲家、乐队名；带上一版 plan 修改时按其字段判断模型；`check.py` 在 `python3 -I` 下也能运行。

@@ -3,7 +3,7 @@ name: drama-bgm
 description: 为短剧规划背景音乐并写 AI 音乐模型提示词。一次读入整部编剧稿（一集或多集），用同题材代表作品定全剧曲风，逐场判断情绪视角（优先主角）、情绪和强度，按情绪切分音乐段并定每段时长，按对标的经典桥段借乐器和节奏，为每段写提示词（默认 ElevenLabs Music，也可指定 Stable Audio 3 或 Suno V6），输出全部集的 plan.json。用户说「给这部剧配 BGM」「写配乐提示词」「用 Suno 出背景音乐」时使用。不负责音效和拟音、生成或剪辑音频、对时、混音、带歌词的歌曲。
 compatibility: 只写 plan.json，不调用音乐模型。scripts/check.py 和 scripts/suno.py requests 只用 Python 3 标准库；scripts/suno.py crop 另需 ffmpeg 和 ffprobe。
 metadata:
-  version: "9.20.0-rc.2"
+  version: "9.20.0-rc.3"
 ---
 
 # 短剧 BGM

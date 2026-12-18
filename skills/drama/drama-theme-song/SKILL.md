@@ -1,9 +1,9 @@
 ---
 name: drama-theme-song
 description: 为短剧和短剧 MV 写带唱歌曲的歌词与音乐模型请求：读剧本判定题材，按题材定旋律、调式、律动、配器，自己写情绪化歌词；默认写 Seed Audio 1.5 的带时间戳中文 prompt（可用 2–30 秒角色声音做音色参考），也可写网关 Suno V6 的 style 和请求字段；MV 另写导演六问、情感线和作词交接表，分 A 剧情版、B 节拍版，并给同期对白留器乐窗。每首输出一个歌曲 json。用户说「给这部剧做个主题曲」「给主题曲写歌词和提示词」「用主角的声音唱主题曲」「出个 90 秒以内的主题曲」「投流用的带唱主题曲」「中英文各出一版主题曲」「用 Suno 写主题曲」「给这条 MV 写歌」「MV 剧情版/节拍版的歌」时使用。不负责：调用模型生成音频、量时长、听检、嵌歌词或 .lrc、选镜、剪辑、卡点、合成与审片；逐场纯音乐 BGM 规划（用 drama-bgm）、音效、让模型自己写歌词。
-compatibility: 只写歌曲 json，不调用音乐模型、不生成或处理音频。支持 Seed Audio 1.5 和灵影网关「Suno 音乐生成」。scripts/check_song.py 需要 Python 3（只用标准库）。
+compatibility: 只写歌曲 json，不调用音乐模型、不生成或处理音频。支持 Seed Audio 1.5 和灵影网关统一入口 `Suno`。scripts/check_song.py 需要 Python 3（只用标准库）。
 metadata:
-  version: "2.0"
+  version: "2.0.1"
 ---
 
 # 短剧主题曲
