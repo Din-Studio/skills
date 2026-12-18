@@ -1,9 +1,9 @@
 ---
 name: drama-theme-song
-description: 为短剧和短剧 MV 写带唱歌曲的歌词与音乐模型请求：读剧本判定题材，按题材定旋律、调式、律动、配器，自己写情绪化歌词；默认写 Seed Audio 1.5 的带时间戳中文 prompt（可用 2–30 秒角色声音做音色参考），也可写网关 Suno V6 的 style 和请求字段；MV 另写导演六问、情感线和作词交接表，分 A 剧情版、B 节拍版，并给同期对白留器乐窗。每首输出一个歌曲 json。用户说「给这部剧做个主题曲」「给主题曲写歌词和提示词」「用主角的声音唱主题曲」「出个 90 秒以内的主题曲」「投流用的带唱主题曲」「中英文各出一版主题曲」「用 Suno 写主题曲」「给这条 MV 写歌」「MV 剧情版/节拍版的歌」时使用。不负责：调用模型生成音频、量时长、听检、嵌歌词或 .lrc、选镜、剪辑、卡点、合成与审片；逐场纯音乐 BGM 规划（用 drama-bgm）、音效、让模型自己写歌词。
+description: 为短剧和短剧 MV 写带唱歌曲的歌词与音乐模型请求：读剧本判定题材，按题材定旋律、调式、律动、配器，自己写情绪化歌词；默认写 Seed Audio 1.5 的带时间戳中文 prompt（可用 2–30 秒角色声音做音色参考），也可写网关 Suno V6 的 style 和请求字段（可带片段视频、剧照、BGM 或 MIDI 做参考）；MV 另写导演六问、情感线和作词交接表，分 A 剧情版、B 节拍版，并给同期对白留器乐窗。每首输出一个歌曲 json。用户说「给这部剧做个主题曲」「给主题曲写歌词和提示词」「用主角的声音唱主题曲」「出个 90 秒以内的主题曲」「投流用的带唱主题曲」「中英文各出一版主题曲」「用 Suno 写主题曲」「拿这段视频/这首 BGM 做参考写歌」「给这条 MV 写歌」「MV 剧情版/节拍版的歌」时使用。不负责：调用模型生成音频、量时长、听检、嵌歌词或 .lrc、选镜、剪辑、卡点、合成与审片；逐场纯音乐 BGM 规划（用 drama-bgm）、音效、让模型自己写歌词。
 compatibility: 只写歌曲 json，不调用音乐模型、不生成或处理音频。支持 Seed Audio 1.5 和灵影网关统一入口 `Suno`。scripts/check_song.py 需要 Python 3（只用标准库）。
 metadata:
-  version: "2.0.1"
+  version: "2.1"
 ---
 
 # 短剧主题曲
@@ -17,6 +17,7 @@ metadata:
 - 模型：Seed Audio 1.5（默认）或 Suno V6，两个都能做主题曲和 MV。要用角色音色只能选 Seed Audio；MV 要在歌里给同期对白留器乐窗只能用 Suno。
 - 语言：中文 / 英文 / 都要（没说就问；海外投放的剧默认英文）。
 - 时长上限：没说就按 90 秒以内。投流短版按 15s / 30s。
+- 参考素材（可选，只用于 Suno）：人给的剧中片段、剧照或海报、已定的 BGM 主题、旋律 MIDI 的直链。没给就不用，不编造链接。
 - 用途：完整主题曲、投流短版，或 MV（A 剧情版 / B 节拍版）。
 - 分镜或视频提示词（可选，MV 用）：其中的逐镜头秒数用来切交接表的动作组。
 - 音色参考（可选，仅 Seed Audio）：角色声音，2–30 秒，说话也行，最多 6 段，可多人。需要知道歌手性别、音区（男中/女中等）、口音，写进 prompt 和选调；不知道就问。用配音演员的声音前先确认授权。
@@ -57,6 +58,7 @@ metadata:
 | `lyrics` | 是 | 歌词，段落标签按第 4 步 |
 | `mv` | 否 | `A` 或 `B`，只有 MV 写 |
 | `handoff` | MV 必填 | 作词交接表，见 `references/mv.md` |
+| `audios` / `videos` / `images` / `midis` | 否 | 只有 Suno 写，四选一的参考素材直链；写了就不写 `duration`、`vocal_gender`，见 `references/suno.md` |
 
 ## 步骤
 
@@ -116,10 +118,10 @@ metadata:
 ### 5. 写模型请求
 
 - Seed Audio 1.5：读 `references/seed-audio.md`，按标准模板写 `prompt`。
-- Suno V6：读 `references/suno.md`，写 `style`、`duration`、`vocal_gender`，MV 用 `references/mv.md` 里的 A/B 提示词模板。
+- Suno V6：读 `references/suno.md`，写 `style`、`duration`、`vocal_gender`，MV 用 `references/mv.md` 里的 A/B 提示词模板。人给了参考素材时改写参考字段，不写 `duration`、`vocal_gender`。
 - 时长超上限就删歌词行，不靠后期剪。
 
-自检：Seed Audio 的 prompt 只改了模板里允许按题材重写的部分；Suno 的 `style` 不含歌词，`duration` 不小于 16。
+自检：Seed Audio 的 prompt 只改了模板里允许按题材重写的部分；Suno 的 `style` 不含歌词，`duration` 不小于 16（参考生成不写 `duration`）。
 
 ### 6. 校验
 

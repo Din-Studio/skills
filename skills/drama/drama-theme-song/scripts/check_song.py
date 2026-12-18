@@ -2,7 +2,8 @@
 """检查主题曲歌曲 json 的歌词、模型字段和 MV 交接表是否符合 SKILL.md 的规则。
 
 用法：python3 check_song.py song.json [song2.json ...]
-model 为 seed-audio-1.5（默认）时查 prompt；为 suno 时查 style、duration、vocal_gender；
+model 为 seed-audio-1.5（默认）时查 prompt；为 suno 时查 style、duration、vocal_gender，
+写了参考素材（audios/videos/images/midis 之一）时改查素材，且不写 duration、vocal_gender；
 有 mv 字段时另查 handoff 交接表。有错误时退出码 1；只有提醒时退出码 0。
 """
 import json
@@ -16,6 +17,9 @@ SUNO_INSTRUMENTAL_TAGS = {"INTRO", "INSTRUMENTAL BREAK", "OUTRO"}
 # 上游 duration=12 会返回 112–156 秒的歌（工单 TK-261214-G88NS55H），和 drama-bgm 一样从 16 起
 SUNO_MIN_SECONDS = 16
 SUNO_MAX_SECONDS = 360
+# 网关 Suno 参考生成的四类素材：字段名、最多条数、直链后缀，四类只能选一类
+SUNO_MEDIA = {"audios": (4, (".mp3", ".wav")), "videos": (1, (".mp4", ".mov", ".webm")),
+              "images": (5, (".jpg", ".jpeg", ".png", ".webp", ".bmp")), "midis": (1, (".mid", ".midi"))}
 # 副歌句尾落在这些可无限拉长的元音上，模型会往上冲高音长音，实测在 deny/lie/tonight/sky/heart/before 上唱呲
 OPEN_END_EN = re.compile(r"(ight|igh|ie|y|ay|ee|oo|ow|ore|ire|ine|ime|art|ear|air)$")
 
@@ -56,18 +60,33 @@ def check_seed(d, errors):
 def check_suno(d, errors):
     if "prompt" in d or "reference_audio" in d:
         errors.append("Suno 歌曲不写 prompt 和 reference_audio：lyrics 原样作为请求的 prompt，Suno 不接受参考音色")
-    dur = d.get("duration")
-    if type(dur) is not int or not SUNO_MIN_SECONDS <= dur <= SUNO_MAX_SECONDS:
-        hint = "（上游 duration=12 会返回 112–156 秒的歌，短版按 16 秒请求）" \
-            if type(dur) in (int, float) and dur < SUNO_MIN_SECONDS else ""
-        errors.append(f"duration 要是 {SUNO_MIN_SECONDS}–{SUNO_MAX_SECONDS} 的整数，现在是 {dur!r}{hint}")
-    elif dur > max(SUNO_MIN_SECONDS, d["target_seconds"]):
-        errors.append(f"duration {dur} 超过 target_seconds {d['target_seconds']}")
+    kinds = [k for k in SUNO_MEDIA if k in d]
+    if len(kinds) > 1:
+        errors.append(f"参考素材 {kinds} 只能选一类")
+    elif kinds:
+        limit, exts = SUNO_MEDIA[kinds[0]]
+        urls = d[kinds[0]]
+        if not isinstance(urls, list) or not 1 <= len(urls) <= limit:
+            errors.append(f"{kinds[0]} 要是 1–{limit} 条链接的数组")
+        else:
+            errors += [f"{kinds[0]} 只收 http(s) 直链，后缀为 {'、'.join(exts)}：{u}" for u in urls
+                       if not str(u).split("?")[0].lower().startswith(("http://", "https://"))
+                       or not str(u).split("?")[0].lower().endswith(exts)]
+        if "duration" in d or "vocal_gender" in d:
+            errors.append("参考生成是非自定义模式，不能指定时长和歌手性别：不写 duration、vocal_gender，声线写进 style")
+    else:
+        dur = d.get("duration")
+        if type(dur) is not int or not SUNO_MIN_SECONDS <= dur <= SUNO_MAX_SECONDS:
+            hint = "（上游 duration=12 会返回 112–156 秒的歌，短版按 16 秒请求）" \
+                if type(dur) in (int, float) and dur < SUNO_MIN_SECONDS else ""
+            errors.append(f"duration 要是 {SUNO_MIN_SECONDS}–{SUNO_MAX_SECONDS} 的整数，现在是 {dur!r}{hint}")
+        elif dur > max(SUNO_MIN_SECONDS, d["target_seconds"]):
+            errors.append(f"duration {dur} 超过 target_seconds {d['target_seconds']}")
+        if d.get("vocal_gender") not in ("Male", "Female"):
+            errors.append(f"vocal_gender 只能是 Male 或 Female，现在是 {d.get('vocal_gender')!r}")
     style = d.get("style")
     if not isinstance(style, str) or not 1 <= len(style.strip()) <= 1000:
         errors.append("style 要是 1–1000 字符的描述")
-    if d.get("vocal_gender") not in ("Male", "Female"):
-        errors.append(f"vocal_gender 只能是 Male 或 Female，现在是 {d.get('vocal_gender')!r}")
     if len(d["title"]) > 80:
         errors.append(f"title 超过 80 字符：{len(d['title'])}")
     if len(d["lyrics"]) > 5000:
@@ -134,7 +153,8 @@ def check_mv(d, sections, suno, errors):
         errors.append("handoff.groups 要按动作组写，至少一组")
         return
     if suno:
-        end = d.get("duration")
+        # 参考生成不指定时长，交接表按 target_seconds 规划，成品长度以实测为准
+        end = d.get("duration", d["target_seconds"])
     else:
         m = re.search(r"总时长\s*(\d+)\s*秒", d.get("prompt") or "")
         end = int(m.group(1)) if m else None

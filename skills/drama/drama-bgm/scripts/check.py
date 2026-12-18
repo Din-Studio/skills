@@ -5,7 +5,7 @@
   1. 每集必须有且只有一个主峰（level 6）
   2. bed 条 level 只能 0–2
   另查: 每条 prompt 不超过 70 个英文词；ElevenLabs 的 text 在 110–260 个英文词之间（目标 110–200，略超不报错）；BPM 在戏剧作用区间内，或 basis 写了「速度跟所借的戏」；相邻两条不同调；pov 写了类型；每条有 pov、pov_source、pov_evidence，pov_source 以「第 N 档」开头且档和类型对得上；genre_works 有 1–3 部、三项齐全、style 是英文、作品名不进 palette 和提示词；references 至少 1 条、五项齐全、borrow 是英文且至少 4 个短语、每条音乐都被某一条的 for 覆盖、作品名不进 palette 和提示词；palette 有 Preferred；basis 有偏好推导；SA3 不写 negative，ElevenLabs 的 negative 只有 lyrics
-  Suno 计划（顶层 model=suno）另查: 有 episodes、不写 negative；duration 为 1–45 整数，短于 10 秒只允许集尾且 hook=true；generation_duration 写了就等于 max(16, duration)；style 为 1–1000 字符，条目不写 prompt/styles/text/negative；from/to 非空，level 为 0–6 整数；不查 BPM 和换调。非 Suno 计划出现 style 或 generation_duration 报错
+  Suno 计划（顶层 model=suno）另查: 有 episodes、不写 negative；duration 为 1–45 整数，短于 10 秒只允许集尾且 hook=true；generation_duration 写了就等于 max(16, duration)；参考素材 audios/videos/images/midis 只写一类、条数和后缀合规，写了参考就不写 generation_duration；style 为 1–1000 字符，条目不写 prompt/styles/text/negative；from/to 非空，level 为 0–6 整数；不查 BPM 和换调。非 Suno 计划出现 style、generation_duration 或参考素材报错
 有违规时逐条打印并以退出码 1 结束。
 """
 import json
@@ -112,7 +112,7 @@ def check(plan, suno=False):
                     raise ValueError("level 应为 0–6 整数")
             except (KeyError, ValueError) as exc:
                 errs.append(f"{i+1} 号条目 {exc}")
-    elif any("style" in c or "generation_duration" in c for c in cues):
+    elif any(k in c for c in cues for k in ("style", "generation_duration", "audios", "videos", "images", "midis")):
         errs.append("Suno 字段需要在全剧顶层指定 model=suno")
     if errs:
         return errs

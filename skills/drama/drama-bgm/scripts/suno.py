@@ -8,6 +8,9 @@ import sys
 
 MODEL = "suno"
 MIN_SECONDS = 16
+# 网关 Suno 参考生成的四类素材：字段名、最多条数、直链后缀。四类只能选一类。
+MEDIA = {"audios": (4, (".mp3", ".wav")), "videos": (1, (".mp4", ".mov", ".webm")),
+         "images": (5, (".jpg", ".jpeg", ".png", ".webp", ".bmp")), "midis": (1, (".mid", ".midi"))}
 
 
 def generation_duration(duration):
@@ -16,16 +19,42 @@ def generation_duration(duration):
     return max(MIN_SECONDS, duration)
 
 
+def media_of(cue):
+    kinds = [k for k in MEDIA if k in cue]
+    if not kinds:
+        return None
+    if len(kinds) > 1:
+        raise ValueError(f"参考素材 {kinds} 只能选一类")
+    kind, urls = kinds[0], cue[kinds[0]]
+    limit, exts = MEDIA[kind]
+    if not isinstance(urls, list) or not 1 <= len(urls) <= limit:
+        raise ValueError(f"{kind} 须为 1–{limit} 条链接的数组")
+    for u in urls:
+        path = str(u).split("?")[0].lower()
+        if not path.startswith(("http://", "https://")) or not path.endswith(exts):
+            raise ValueError(f"{kind} 只收 http(s) 直链，后缀为 {'、'.join(exts)}：{u}")
+    return kind, urls
+
+
 def request_for(cue):
     seconds = generation_duration(cue["duration"])
-    if "generation_duration" in cue and (type(cue["generation_duration"]) is not int
-                                         or cue["generation_duration"] != seconds):
-        raise ValueError(f"generation_duration 与规则不符，应为 {seconds}")
+    media = media_of(cue)
+    if media and "generation_duration" in cue:
+        raise ValueError("参考生成不能指定时长，不写 generation_duration，按剪辑长度裁切候选")
     style = cue.get("style")
     if not isinstance(style, str) or not 1 <= len(style.strip()) <= 1000:
         raise ValueError("style 必须为 1–1000 字符的非空描述")
     if any(k in cue for k in ("negative", "styles", "text", "prompt")):
         raise ValueError("Suno 纯音乐只使用 style，不混用旧版字段或歌词")
+    if media:
+        kind, urls = media
+        # 参考生成是非自定义模式；纯音乐参考只有 KIE 接，MIDI 须显式指定新版本，否则上游会自动换版本。
+        return {"model_id": "Suno", "input_data": {
+            "operation": "generate", "version": "v6.1" if kind == "midis" else "v6",
+            "custom": False, "instrumental": True, "style": style.strip(), kind: urls}}
+    if "generation_duration" in cue and (type(cue["generation_duration"]) is not int
+                                         or cue["generation_duration"] != seconds):
+        raise ValueError(f"generation_duration 与规则不符，应为 {seconds}")
     return {"model_id": "Suno", "input_data": {
         "operation": "generate", "version": "v6", "custom": True, "instrumental": True,
         "duration": seconds, "style": style.strip()

@@ -10,7 +10,7 @@ python3 scripts/suno.py requests plan.json > requests.json
 python3 scripts/suno.py crop candidate.mp3 cue.wav 12 --offset 0
 ```
 
-上述命令均离线。导出数组每项的 `request` 才是发送到灵影网关 `POST /gateway/v1/audios/generations` 的完整请求体，模型是统一入口 `Suno`（旧的「Suno 音乐生成」已下线）。操作固定为 `generate`，模式固定为 v6、自定义、纯音乐，网关字段为单数 style。按次计费，约 0.51 元一次，与时长无关。每段只有一个请求，输入时长至少 16 秒。调用方保存 task_id 并轮询，读取 `data.result.extra_data.tracks[]`，保存所有候选。单读 url 会漏掉第二首。片段首选可用的第一首，允许人工改选，不额外付费重抽。
+上述命令均离线。导出数组每项的 `request` 才是发送到灵影网关 `POST /gateway/v1/audios/generations` 的完整请求体，模型是统一入口 `Suno`（旧的「Suno 音乐生成」已下线）。操作固定为 `generate`，模式固定为 v6、自定义、纯音乐，网关字段为单数 style。按次计费，约 0.51 元一次，与时长无关。每段只有一个请求，输入时长至少 16 秒。段里写了参考素材（`audios`、`videos`、`images`、`midis` 之一）时，导出非自定义的参考生成请求：不带时长，MIDI 用 v6.1，只有 KIE 路线能接纯音乐参考，回来的长度不受控（实测 88–94 秒），按下面的裁切办法截取。参考音频每次约 0.58 元，其余参考 0.51 元。调用方保存 task_id 并轮询，读取 `data.result.extra_data.tracks[]`，保存所有候选。单读 url 会漏掉第二首。片段首选可用的第一首，允许人工改选，不额外付费重抽。
 
 按成片实长裁切。用 --offset 指定保留段起点，单位秒。目标为 12 秒就输出 12 秒 WAV；实际只有 11.5 秒时可传 11.5。脚本不改变速度，不覆盖文件，不自动填静音。实长不足时更换候选。显著超长时先试听再选起点。结尾有重拍或悬念时优先从结尾反算。淡入淡出与对白混音留给剪辑。16 秒是经验保护值，无法保证供应商返回的长度。
 
@@ -156,6 +156,7 @@ Diego： It's over.
 | `negative` | 只有 ElevenLabs 写，固定 `["lyrics"]`；SA3、Suno 不写 | ElevenLabs 拼进提示词末尾 `No lyrics.` |
 | `model` | 只有 Suno 写，全剧顶层 `"suno"` | 选导出方式 |
 | `style` / `generation_duration` / `hook` | Suno 的单条英文描述、生成用时长（max(16, duration)）、集尾钩子标记 | `suno.py requests` 导出请求 |
+| `audios` / `videos` / `images` / `midis` | 只有 Suno 写，可选，四选一：该段的参考素材直链；写了就不写 `generation_duration` | 导出为参考生成请求，按 `duration` 裁切 |
 | `name` | 编号 + 情绪 | 文件命名 |
 | `from` / `to` | 这条覆盖的第一句、最后一句剧本原句 | 剪辑对到成片位置 |
 | `duration` | 按剧本估的秒数 | 决定生成多长 |
@@ -180,6 +181,6 @@ Diego： It's over.
 | 9 | 每条有偏好推导（`偏好：视角 × 情绪 × level → 曲风`） |
 | 10 | `pov_source` 以「第 N 档」开头，档和 `pov` 的类型对得上（1：主角 / 双人 / 过去的自己，2：配角，3：被针对的人，4：反派） |
 | 11 | `references` 至少 1 条，五项齐全，`borrow` 是英文、至少 4 个短语；每条音乐都被某一条的 `for` 覆盖；作品名没有出现在 `palette` 和提示词里；`genre_works` 有 1–3 部、三项齐全、`style` 是英文，作品名同样不进提示词 |
-| 12 | Suno 计划：`duration` 1–45 整数，短于 10 秒只允许集尾且 `hook: true`；`generation_duration` 写了就等于 max(16, duration)；`style` 1–1000 字符，不写 `prompt`/`styles`/`text`/`negative`；`from`/`to` 非空；不查 BPM 和换调 |
+| 12 | Suno 计划：`duration` 1–45 整数，短于 10 秒只允许集尾且 `hook: true`；`generation_duration` 写了就等于 max(16, duration)；`style` 1–1000 字符，不写 `prompt`/`styles`/`text`/`negative`；参考素材只写一类，条数和后缀合规，写了参考就不写 `generation_duration`；`from`/`to` 非空；不查 BPM 和换调 |
 
 另外，缺字段或 JSON 格式错误也会报错。切分对不对、情绪是不是主角此刻的心情、乐器选得好不好，由 AI 按 `SKILL.md` 判断，脚本不查；情绪另有一步 AI 复核，见「情绪复核」。参考作品是 AI 凭记忆找的，脚本和复核都不核实真假。

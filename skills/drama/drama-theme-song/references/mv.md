@@ -48,7 +48,7 @@
 ```
 
 - 上面只截了两组；完整示例见 `examples.md` 的 Suno MV 示例。
-- `groups` 从 0 秒开始首尾相接，最后一组结束于 Suno 的 `duration`，或 Seed Audio prompt 里的「总时长」。
+- `groups` 从 0 秒开始首尾相接，最后一组结束于 Suno 的 `duration`（参考生成没有 `duration`，结束于 `target_seconds`），或 Seed Audio prompt 里的「总时长」。
 - `line` 是这一组的拟词，多句用 ` / ` 分开；器乐窗和纯伴奏段写空串。拟词要按顺序出现在 `lyrics` 里。
 - `forbid` 列出不能唱出来的事实，至少一条。
 - 只为看得见的变化写歌：表示已发生的动作，画面里要有依据。链子断之前可以唱害怕，抱稳以后才唱「不肯放手」。

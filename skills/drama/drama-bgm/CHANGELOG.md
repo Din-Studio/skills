@@ -1,5 +1,11 @@
 # drama-bgm 版本记录
 
+## 9.20.0-rc.4 · 2026-12-18
+
+Suno 段可选写一类参考素材（`audios`、`videos`、`images`、`midis`，字段名同网关），导出为非自定义纯音乐参考生成：不带时长，MIDI 用 v6.1，长度不受控，按剪辑长度裁切。`check.py` 校验只写一类、条数、直链后缀，以及参考段不写 `generation_duration`。
+
+线上实测（12-18）：第 2 集视频参考、图片参考各一段，均走 KIE，各 0.51 元，两首候选 88–94 秒，`crop` 裁到 13 秒正常。MIDI 参考未实测。
+
 ## 9.20.0-rc.3 · 2026-12-18
 
 `scripts/suno.py requests` 改为提交网关统一入口：`model_id` 从已下线的「Suno 音乐生成」换成 `Suno`，`input_data` 加 `"operation":"generate"`，其余字段和 16 秒下限不变。

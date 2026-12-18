@@ -4,7 +4,7 @@
 
 ## 能力边界
 
-- 本文件只用自定义模式：歌词、风格描述、歌名、歌手性别、时长都是文字。网关也支持用参考音频、视频、图片或 MIDI 生成，但那是非自定义模式，不能指定时长、歌名和歌手性别，本 skill 暂不使用。Suno 不能指定歌手音色，所以没有 `reference_audio`，要用角色音色选 Seed Audio。
+- 默认用自定义模式：歌词、风格描述、歌名、歌手性别、时长都是文字。人给了参考素材时用参考生成，见下文「参考生成」。Suno 不能指定歌手音色，所以没有 `reference_audio`，要用角色音色选 Seed Audio。
 - **剧本原文不能放进歌词字段**：Suno 会把它当歌词唱出来，时长也会被拉长。剧情只能经过 SKILL.md 第 1 步和 MV 交接表提炼后，写成歌词和 `style`。
 - **`duration` 最小填 16**：上游在 `duration=12` 时会返回 112–156 秒的歌（已提工单 TK-261214-G88NS55H），实测其他时长正常。和 drama-bgm 一样，请求秒数取 `max(16, 目标秒数)`。15 秒的投流短版按 16 秒请求。
 - 实测时，原样请求的效果最好，所以不加 `negative_tags`、`max_mode`、`style_weight`、`weirdness_constraint`、`audio_weight`、`variety`、`audio_format`（2026-12 A/B 试听结论）。`max_mode` 还会让价格翻倍。
@@ -15,8 +15,8 @@
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `style` | 是 | 1–1000 字符，写法见下文 |
-| `duration` | 是 | 请求秒数，16–360 的整数，不超过 `max(16, target_seconds)` |
-| `vocal_gender` | 是 | `Male` 或 `Female`，按剧中「歌里的我」选 |
+| `duration` | 是（参考生成不写） | 请求秒数，16–360 的整数，不超过 `max(16, target_seconds)` |
+| `vocal_gender` | 是（参考生成不写） | `Male` 或 `Female`，按剧中「歌里的我」选 |
 
 下游按下面的映射提交，`lyrics` 原样放进 `prompt`：
 
@@ -29,6 +29,31 @@
 ```
 
 每首歌只提交一次，保存请求 ID。两首候选都保留，由人试听后挑一首。同一部剧已经有合格的歌，就直接复用，不为卡点或画面返工重新生成。
+
+## 参考生成
+
+人给了参考素材的直链时用，四类只选一类，字段名同网关：
+
+| 字段 | 条数 | 后缀 | 用途 | 路线 |
+|---|---|---|---|---|
+| `audios` | 1–4 | mp3、wav | 已定的 BGM 主题或选中的上一版，让歌和配乐同一个声音 | APIMart、KIE |
+| `videos` | 1 | mp4、mov、webm | MV 要配的剧中片段 | 只有 KIE |
+| `images` | 1–5 | jpg、png、webp、bmp | 剧照或海报 | 只有 KIE |
+| `midis` | 1 | mid、midi | 主旋律动机 | 只有 KIE，固定用 v6.1 |
+
+- 参考生成是非自定义模式：不写 `duration`、`vocal_gender`，声线写进 `style`（如 `female vocal`）；歌名不随请求发送。
+- 成品长度不受控，可能远超 `target_seconds`，也不卡画面。时长有硬上限（如投流 15/30 秒）时不用参考生成。MV 交接表仍按 `target_seconds` 规划。
+- 歌词放进 `lyrics`，不放 `prompt`：两家都把 `lyrics` 当歌词唱。
+- 参考音频每次约 0.58 元，视频、图片、MIDI 参考 0.51 元。实测（12-18）60 秒目标的歌：音频参考走 APIMart 回来 110–115 秒，视频参考走 KIE 回来 140–162 秒。MIDI 参考未实测。
+
+```json
+{"model_id": "Suno", "input_data": {
+  "operation": "generate", "version": "v6", "custom": false, "instrumental": false,
+  "style": "<style>", "lyrics": "<lyrics>", "videos": ["<url>"]
+}}
+```
+
+`videos` 换成实际写的那一类；MIDI 时 `version` 写 `v6.1`。
 
 ## 歌词标签
 
